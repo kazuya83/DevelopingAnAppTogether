@@ -13,7 +13,7 @@ iOS アプリ（WKWebView を 1 枚置くだけ）
    │  https://<ドメイン>/
    ▼
 Cloudflare Workers（無料枠）
-   ├─ public/  画面（HTML/CSS/JS。フッターの「メイン／議論／ユーザ」もここ）
+   ├─ public/  画面（HTML/CSS/JS。フッターの「メイン／議論／ランキング／ユーザ」もここ）
    ├─ src/     API（Hono）。パスキー認証・議論・ユーザ・貢献度
    └─ D1       データベース（SQLite。アイコン画像もここに保存）
          │ いいねが基準に届いたら

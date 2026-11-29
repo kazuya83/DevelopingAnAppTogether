@@ -294,10 +294,11 @@ export async function block(userId, name, after) {
 }
 
 export async function contributors(el) {
+  // ランキングはフッターの「ランキング」タブの画面。タブの色をこちらに合わせる
+  for (const a of document.querySelectorAll("#tabbar a")) a.classList.toggle("active", a.dataset.tab === "ranking");
   const { users } = await api.get("/users");
   el.innerHTML = `
-    <header class="page-header"><a class="back" href="#/discuss">${icon("back")}議論</a></header>
-    <h1>貢献者ランキング</h1>
+    <header class="page-header"><h1>貢献者ランキング</h1></header>
     <p class="lead small">提案 3 点・Issue 化 10 点・コメント 1 点・もらったいいね 1 点で計算しています。</p>
     <div class="list">
       ${
