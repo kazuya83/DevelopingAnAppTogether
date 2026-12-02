@@ -30,7 +30,7 @@ export async function discussList(el) {
   const data = await api.get(`/proposals?sort=${currentSort}`);
   el.innerHTML = `
     <header class="page-header">
-      <h1>議論</h1>
+      <h1>投稿</h1>
       <a class="btn small primary" href="#/discuss/new">${icon("plus", { size: 16 })}提案する</a>
     </header>
     <p class="lead">アプリに入れたい機能や直してほしいところを提案しよう。いいねが <b>${data.threshold}</b> 件集まると GitHub の Issue になり、開発が始まります。${thresholdNote(data.thresholdInfo) ? `<br />${thresholdNote(data.thresholdInfo)}` : ""}</p>
@@ -59,7 +59,7 @@ export async function discussList(el) {
 export async function discussNew(el) {
   if (!requireLogin()) return;
   el.innerHTML = `
-    <header class="page-header"><a class="back" href="#/discuss">${icon("back")}議論</a></header>
+    <header class="page-header"><a class="back" href="#/discuss">${icon("back")}投稿</a></header>
     <h1>提案する</h1>
     <form class="form" id="f">
       <label>タイトル<input name="title" maxlength="100" required placeholder="例: ダークモードに対応してほしい" /></label>
@@ -142,7 +142,7 @@ export async function discussDetail(el, id) {
 
   el.innerHTML = `
     <header class="page-header">
-      <a class="back" href="#/discuss">${icon("back")}議論</a>
+      <a class="back" href="#/discuss">${icon("back")}投稿</a>
       ${me ? `<button class="icon-btn" id="menu" aria-label="メニュー">${icon("more", { size: 22 })}</button>` : ""}
     </header>
     <article class="proposal-detail">
