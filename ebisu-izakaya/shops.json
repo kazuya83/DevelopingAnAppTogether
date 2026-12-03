@@ -15,7 +15,9 @@
    "cats": [
     "大衆"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6483603,
+   "lon": 139.7108295
   },
   {
    "id": "n5199462906",
@@ -24,7 +26,9 @@
    "cats": [
     "肉"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6464653,
+   "lon": 139.7056845
   },
   {
    "id": "n5454328821",
@@ -34,7 +38,9 @@
     "肉",
     "大衆"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6482593,
+   "lon": 139.7107605
   },
   {
    "id": "n4761168727",
@@ -43,7 +49,9 @@
    "cats": [
     "和食・日本酒"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6480007,
+   "lon": 139.7078341
   },
   {
    "id": "n12259937936",
@@ -52,11 +60,15 @@
    "cats": [
     "大衆"
    ],
-   "website": "https://www.instagram.com/ume_sour_ebisu"
+   "website": "https://www.instagram.com/ume_sour_ebisu",
+   "lat": 35.6461605,
+   "lon": 139.7134956
   },
   {
    "id": "x6",
    "website": null,
+   "lat": 35.647861,
+   "lon": 139.708511,
    "name": "えびす 今井屋總本店",
    "genre": "焼鳥・鶏料理",
    "cats": [
@@ -64,8 +76,10 @@
    ]
   },
   {
-   "id": "x14",
+   "id": "x13",
    "website": null,
+   "lat": 35.646122,
+   "lon": 139.708969,
    "name": "えびす呑み場 やました",
    "genre": "立ち飲み・日本酒",
    "cats": [
@@ -75,6 +89,8 @@
   {
    "id": "x7",
    "website": null,
+   "lat": 35.646244,
+   "lon": 139.709427,
    "name": "たつや 駅前店",
    "genre": "大衆焼鳥",
    "cats": [
@@ -90,7 +106,9 @@
     "和食・日本酒",
     "肉"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.646385,
+   "lon": 139.708614
   },
   {
    "id": "n6261090626",
@@ -99,7 +117,9 @@
    "cats": [
     "大衆"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6486709,
+   "lon": 139.7016225
   },
   {
    "id": "n5199462908",
@@ -109,7 +129,9 @@
     "魚",
     "和食・日本酒"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6462452,
+   "lon": 139.7049889
   },
   {
    "id": "n14404862105",
@@ -118,7 +140,9 @@
    "cats": [
     "肉"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6473022,
+   "lon": 139.7084811
   },
   {
    "id": "n8639564117",
@@ -128,7 +152,9 @@
     "大衆",
     "肉"
    ],
-   "website": "https://skewer-deep-frying-696.business.site/"
+   "website": "https://skewer-deep-frying-696.business.site/",
+   "lat": 35.6472277,
+   "lon": 139.7080607
   },
   {
    "id": "n13468339501",
@@ -138,7 +164,9 @@
     "魚",
     "和食・日本酒"
    ],
-   "website": "https://www.oreno.co.jp/restaurant/robata_ebisu"
+   "website": "https://www.oreno.co.jp/restaurant/robata_ebisu",
+   "lat": 35.6479042,
+   "lon": 139.7084964
   },
   {
    "id": "n3165089820",
@@ -147,13 +175,28 @@
    "cats": [
     "肉"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6478662,
+   "lon": 139.7097617
   },
   {
    "id": "x8",
    "website": null,
+   "lat": 35.647354,
+   "lon": 139.708435,
    "name": "喜鈴",
    "genre": "焼鳥",
+   "cats": [
+    "焼き鳥"
+   ]
+  },
+  {
+   "id": "x9",
+   "website": null,
+   "lat": 35.643475,
+   "lon": 139.710281,
+   "name": "喜鈴 別邸 恵比寿",
+   "genre": "焼鳥（個室）",
    "cats": [
     "焼き鳥"
    ]
@@ -165,11 +208,15 @@
    "cats": [
     "大衆"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6481091,
+   "lon": 139.7108708
   },
   {
    "id": "x3",
    "website": null,
+   "lat": 35.648289,
+   "lon": 139.70874,
    "name": "恵比寿 希鳥",
    "genre": "焼鳥・ワイン",
    "cats": [
@@ -179,6 +226,8 @@
   {
    "id": "x2",
    "website": null,
+   "lat": 35.64785,
+   "lon": 139.711823,
    "name": "恵比寿 比内亭",
    "genre": "焼鳥・水炊き",
    "cats": [
@@ -194,7 +243,9 @@
     "肉",
     "魚"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6483349,
+   "lon": 139.710575
   },
   {
    "id": "n2376706575",
@@ -203,7 +254,9 @@
    "cats": [
     "和食・日本酒"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6464709,
+   "lon": 139.708398
   },
   {
    "id": "n3307021783",
@@ -212,7 +265,9 @@
    "cats": [
     "大衆"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6483323,
+   "lon": 139.7105599
   },
   {
    "id": "n4346714044",
@@ -221,7 +276,9 @@
    "cats": [
     "和食・日本酒"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6488567,
+   "lon": 139.7120689
   },
   {
    "id": "n3888607528",
@@ -230,7 +287,9 @@
    "cats": [
     "和食・日本酒"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6476927,
+   "lon": 139.7031561
   },
   {
    "id": "n10956836442",
@@ -240,7 +299,9 @@
     "魚",
     "大衆"
    ],
-   "website": "https://instagram.com/okinawalover_ebisu"
+   "website": "https://instagram.com/okinawalover_ebisu",
+   "lat": 35.6497644,
+   "lon": 139.7119641
   },
   {
    "id": "n2376705438",
@@ -249,7 +310,9 @@
    "cats": [
     "大衆"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.646433,
+   "lon": 139.70835
   },
   {
    "id": "n4344032282",
@@ -258,7 +321,9 @@
    "cats": [
     "魚"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6459815,
+   "lon": 139.7077506
   },
   {
    "id": "n2376706831",
@@ -267,11 +332,15 @@
    "cats": [
     "肉"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6465199,
+   "lon": 139.7084389
   },
   {
    "id": "x0",
    "website": null,
+   "lat": 35.647255,
+   "lon": 139.708649,
    "name": "炭火焼鳥 ももたろう 恵比寿店",
    "genre": "焼鳥",
    "cats": [
@@ -281,6 +350,8 @@
   {
    "id": "x1",
    "website": null,
+   "lat": 35.647968,
+   "lon": 139.708389,
    "name": "焼き鳥 きんざん 恵比寿店",
    "genre": "焼鳥",
    "cats": [
@@ -294,7 +365,9 @@
    "cats": [
     "肉"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6459298,
+   "lon": 139.707781
   },
   {
    "id": "n4346709069",
@@ -303,7 +376,9 @@
    "cats": [
     "肉"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6471406,
+   "lon": 139.7085173
   },
   {
    "id": "n4028237712",
@@ -312,21 +387,16 @@
    "cats": [
     "肉"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6480151,
+   "lon": 139.7110174
   },
   {
-   "id": "x11",
+   "id": "x12",
    "website": null,
-   "name": "焼鳥 佐田十郎 恵比寿店",
-   "genre": "焼鳥",
-   "cats": [
-    "焼き鳥"
-   ]
-  },
-  {
-   "id": "x13",
-   "website": null,
-   "name": "焼鳶 松本",
+   "lat": 35.64875,
+   "lon": 139.709396,
+   "name": "焼鳥 佐田十郎 恵比寿",
    "genre": "焼鳥",
    "cats": [
     "焼き鳥"
@@ -339,7 +409,9 @@
    "cats": [
     "大衆"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6469148,
+   "lon": 139.7020715
   },
   {
    "id": "n4346723896",
@@ -348,7 +420,9 @@
    "cats": [
     "和食・日本酒"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6487161,
+   "lon": 139.7080805
   },
   {
    "id": "n3529237854",
@@ -357,20 +431,15 @@
    "cats": [
     "大衆"
    ],
-   "website": null
-  },
-  {
-   "id": "x15",
    "website": null,
-   "name": "酒と香",
-   "genre": "立ち飲み・日本酒",
-   "cats": [
-    "大衆"
-   ]
+   "lat": 35.6496148,
+   "lon": 139.7088909
   },
   {
    "id": "x4",
    "website": null,
+   "lat": 35.645641,
+   "lon": 139.716843,
    "name": "鍈輝",
    "genre": "焼鳥",
    "cats": [
@@ -384,7 +453,9 @@
    "cats": [
     "魚"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6464347,
+   "lon": 139.7142227
   },
   {
    "id": "n11248255715",
@@ -393,30 +464,16 @@
    "cats": [
     "魚"
    ],
-   "website": "http://ebisu-uotake.com/"
+   "website": "http://ebisu-uotake.com/",
+   "lat": 35.6513592,
+   "lon": 139.7088587
   },
   {
    "id": "x5",
    "website": null,
+   "lat": 35.646557,
+   "lon": 139.714554,
    "name": "鳥つた",
-   "genre": "焼鳥",
-   "cats": [
-    "焼き鳥"
-   ]
-  },
-  {
-   "id": "x12",
-   "website": null,
-   "name": "鳥とう",
-   "genre": "焼鳥",
-   "cats": [
-    "焼き鳥"
-   ]
-  },
-  {
-   "id": "x9",
-   "website": null,
-   "name": "鳥佳",
    "genre": "焼鳥",
    "cats": [
     "焼き鳥"
@@ -425,6 +482,19 @@
   {
    "id": "x10",
    "website": null,
+   "lat": 35.647648,
+   "lon": 139.70816,
+   "name": "鳥佳",
+   "genre": "焼鳥",
+   "cats": [
+    "焼き鳥"
+   ]
+  },
+  {
+   "id": "x11",
+   "website": null,
+   "lat": 35.64809,
+   "lon": 139.708771,
    "name": "鳥星",
    "genre": "焼鳥",
    "cats": [
@@ -439,7 +509,9 @@
     "焼き鳥",
     "大衆"
    ],
-   "website": null
+   "website": null,
+   "lat": 35.6479493,
+   "lon": 139.7101432
   }
  ]
 }
