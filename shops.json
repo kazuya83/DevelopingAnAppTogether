@@ -1,197 +1,445 @@
 {
  "fetchedAt": "2026-12-03",
+ "categories": [
+  "肉",
+  "魚",
+  "焼き鳥",
+  "大衆",
+  "和食・日本酒"
+ ],
  "shops": [
   {
    "id": "n6385845938",
    "name": "67 Gyoza",
    "genre": "餃子酒場",
-   "website": null,
-   "lat": 35.6483603,
-   "lon": 139.7108295
+   "cats": [
+    "大衆"
+   ],
+   "website": null
+  },
+  {
+   "id": "n5199462906",
+   "name": "Kintan",
+   "genre": "牛タン",
+   "cats": [
+    "肉"
+   ],
+   "website": null
   },
   {
    "id": "n5454328821",
    "name": "Nikuzushi Ebisu Yokocho",
    "genre": "肉寿司（横丁）",
-   "website": null,
-   "lat": 35.6482593,
-   "lon": 139.7107605
+   "cats": [
+    "肉",
+    "大衆"
+   ],
+   "website": null
   },
   {
    "id": "n4761168727",
    "name": "Sake In Ebisu",
    "genre": "日本酒バー",
-   "website": null,
-   "lat": 35.6480007,
-   "lon": 139.7078341
+   "cats": [
+    "和食・日本酒"
+   ],
+   "website": null
   },
   {
    "id": "n12259937936",
    "name": "Umeboshi Sour Speciality Shop Ebisu",
    "genre": "梅干しサワー",
-   "website": "https://www.instagram.com/ume_sour_ebisu",
-   "lat": 35.6461605,
-   "lon": 139.7134956
+   "cats": [
+    "大衆"
+   ],
+   "website": "https://www.instagram.com/ume_sour_ebisu"
+  },
+  {
+   "id": "x6",
+   "website": null,
+   "name": "えびす 今井屋總本店",
+   "genre": "焼鳥・鶏料理",
+   "cats": [
+    "焼き鳥"
+   ]
+  },
+  {
+   "id": "x14",
+   "website": null,
+   "name": "えびす呑み場 やました",
+   "genre": "立ち飲み・日本酒",
+   "cats": [
+    "大衆"
+   ]
+  },
+  {
+   "id": "x7",
+   "website": null,
+   "name": "たつや 駅前店",
+   "genre": "大衆焼鳥",
+   "cats": [
+    "焼き鳥",
+    "大衆"
+   ]
   },
   {
    "id": "n2386194729",
    "name": "ちゃんこ部屋",
    "genre": "ちゃんこ鍋",
-   "website": null,
-   "lat": 35.646385,
-   "lon": 139.708614
+   "cats": [
+    "和食・日本酒",
+    "肉"
+   ],
+   "website": null
   },
   {
    "id": "n6261090626",
    "name": "はいさいキッチン",
    "genre": "沖縄料理",
-   "website": null,
-   "lat": 35.6486709,
-   "lon": 139.7016225
+   "cats": [
+    "大衆"
+   ],
+   "website": null
   },
   {
    "id": "n5199462908",
    "name": "サカナズキ",
    "genre": "魚・日本酒",
-   "website": null,
-   "lat": 35.6462452,
-   "lon": 139.7049889
+   "cats": [
+    "魚",
+    "和食・日本酒"
+   ],
+   "website": null
+  },
+  {
+   "id": "n14404862105",
+   "name": "ジンギスカン海月 御羊邸",
+   "genre": "ジンギスカン",
+   "cats": [
+    "肉"
+   ],
+   "website": null
+  },
+  {
+   "id": "n8639564117",
+   "name": "串カツぼっちゃんと恵比寿",
+   "genre": "串カツ",
+   "cats": [
+    "大衆",
+    "肉"
+   ],
+   "website": "https://skewer-deep-frying-696.business.site/"
   },
   {
    "id": "n13468339501",
    "name": "俺の割烹 炉ばた 恵比寿",
    "genre": "炉端焼き・割烹",
-   "website": "https://www.oreno.co.jp/restaurant/robata_ebisu",
-   "lat": 35.6479042,
-   "lon": 139.7084964
+   "cats": [
+    "魚",
+    "和食・日本酒"
+   ],
+   "website": "https://www.oreno.co.jp/restaurant/robata_ebisu"
   },
   {
    "id": "n3165089820",
    "name": "博多満月",
    "genre": "もつ鍋",
+   "cats": [
+    "肉"
+   ],
+   "website": null
+  },
+  {
+   "id": "x8",
    "website": null,
-   "lat": 35.6478662,
-   "lon": 139.7097617
+   "name": "喜鈴",
+   "genre": "焼鳥",
+   "cats": [
+    "焼き鳥"
+   ]
   },
   {
    "id": "n4028237714",
    "name": "恋酒場",
    "genre": "居酒屋",
+   "cats": [
+    "大衆"
+   ],
+   "website": null
+  },
+  {
+   "id": "x3",
    "website": null,
-   "lat": 35.6481091,
-   "lon": 139.7108708
+   "name": "恵比寿 希鳥",
+   "genre": "焼鳥・ワイン",
+   "cats": [
+    "焼き鳥"
+   ]
+  },
+  {
+   "id": "x2",
+   "website": null,
+   "name": "恵比寿 比内亭",
+   "genre": "焼鳥・水炊き",
+   "cats": [
+    "焼き鳥"
+   ]
   },
   {
    "id": "n4663566841",
    "name": "惠比壽橫丁",
    "genre": "横丁（はしご酒）",
-   "website": null,
-   "lat": 35.6483349,
-   "lon": 139.710575
+   "cats": [
+    "大衆",
+    "肉",
+    "魚"
+   ],
+   "website": null
   },
   {
    "id": "n2376706575",
    "name": "手打ち酒菜蕎麦 初代",
    "genre": "蕎麦居酒屋",
-   "website": null,
-   "lat": 35.6464709,
-   "lon": 139.708398
+   "cats": [
+    "和食・日本酒"
+   ],
+   "website": null
   },
   {
    "id": "n3307021783",
    "name": "村さ来",
    "genre": "大衆居酒屋",
-   "website": null,
-   "lat": 35.6483323,
-   "lon": 139.7105599
+   "cats": [
+    "大衆"
+   ],
+   "website": null
   },
   {
    "id": "n4346714044",
    "name": "松玄 恵比寿",
    "genre": "蕎麦・日本酒",
-   "website": null,
-   "lat": 35.6488567,
-   "lon": 139.7120689
+   "cats": [
+    "和食・日本酒"
+   ],
+   "website": null
   },
   {
    "id": "n3888607528",
    "name": "楚々",
    "genre": "和食・日本酒",
-   "website": null,
-   "lat": 35.6476927,
-   "lon": 139.7031561
+   "cats": [
+    "和食・日本酒"
+   ],
+   "website": null
   },
   {
    "id": "n10956836442",
    "name": "沖縄Lover",
    "genre": "沖縄料理",
-   "website": "https://instagram.com/okinawalover_ebisu",
-   "lat": 35.6497644,
-   "lon": 139.7119641
+   "cats": [
+    "魚",
+    "大衆"
+   ],
+   "website": "https://instagram.com/okinawalover_ebisu"
   },
   {
    "id": "n2376705438",
    "name": "浪花ひとくち餃子チャオチャオ",
    "genre": "餃子酒場",
-   "website": null,
-   "lat": 35.646433,
-   "lon": 139.70835
+   "cats": [
+    "大衆"
+   ],
+   "website": null
   },
   {
    "id": "n4344032282",
    "name": "炉ばた屋",
    "genre": "炉端焼き",
+   "cats": [
+    "魚"
+   ],
+   "website": null
+  },
+  {
+   "id": "n2376706831",
+   "name": "炭火焼肉 トラジ庵",
+   "genre": "焼肉",
+   "cats": [
+    "肉"
+   ],
+   "website": null
+  },
+  {
+   "id": "x0",
    "website": null,
-   "lat": 35.6459815,
-   "lon": 139.7077506
+   "name": "炭火焼鳥 ももたろう 恵比寿店",
+   "genre": "焼鳥",
+   "cats": [
+    "焼き鳥"
+   ]
+  },
+  {
+   "id": "x1",
+   "website": null,
+   "name": "焼き鳥 きんざん 恵比寿店",
+   "genre": "焼鳥",
+   "cats": [
+    "焼き鳥"
+   ]
+  },
+  {
+   "id": "n4346701064",
+   "name": "焼肉チャンピオン",
+   "genre": "焼肉",
+   "cats": [
+    "肉"
+   ],
+   "website": null
+  },
+  {
+   "id": "n4346709069",
+   "name": "焼肉チャンピオン PENTHOUSE",
+   "genre": "焼肉",
+   "cats": [
+    "肉"
+   ],
+   "website": null
+  },
+  {
+   "id": "n4028237712",
+   "name": "焼肉トラジ",
+   "genre": "焼肉",
+   "cats": [
+    "肉"
+   ],
+   "website": null
+  },
+  {
+   "id": "x11",
+   "website": null,
+   "name": "焼鳥 佐田十郎 恵比寿店",
+   "genre": "焼鳥",
+   "cats": [
+    "焼き鳥"
+   ]
+  },
+  {
+   "id": "x13",
+   "website": null,
+   "name": "焼鳶 松本",
+   "genre": "焼鳥",
+   "cats": [
+    "焼き鳥"
+   ]
   },
   {
    "id": "n4438452791",
    "name": "立道屋",
    "genre": "立ち飲み",
-   "website": null,
-   "lat": 35.6469148,
-   "lon": 139.7020715
+   "cats": [
+    "大衆"
+   ],
+   "website": null
   },
   {
    "id": "n4346723896",
    "name": "米福",
    "genre": "和食・居酒屋",
-   "website": null,
-   "lat": 35.6487161,
-   "lon": 139.7080805
+   "cats": [
+    "和食・日本酒"
+   ],
+   "website": null
   },
   {
    "id": "n3529237854",
    "name": "車",
    "genre": "居酒屋",
+   "cats": [
+    "大衆"
+   ],
+   "website": null
+  },
+  {
+   "id": "x15",
    "website": null,
-   "lat": 35.6496148,
-   "lon": 139.7088909
+   "name": "酒と香",
+   "genre": "立ち飲み・日本酒",
+   "cats": [
+    "大衆"
+   ]
+  },
+  {
+   "id": "x4",
+   "website": null,
+   "name": "鍈輝",
+   "genre": "焼鳥",
+   "cats": [
+    "焼き鳥"
+   ]
   },
   {
    "id": "n6380223885",
    "name": "魚Bar 一歩",
    "genre": "魚・日本酒",
-   "website": null,
-   "lat": 35.6464347,
-   "lon": 139.7142227
+   "cats": [
+    "魚"
+   ],
+   "website": null
   },
   {
    "id": "n11248255715",
    "name": "魚竹",
    "genre": "魚料理",
-   "website": "http://ebisu-uotake.com/",
-   "lat": 35.6513592,
-   "lon": 139.7088587
+   "cats": [
+    "魚"
+   ],
+   "website": "http://ebisu-uotake.com/"
+  },
+  {
+   "id": "x5",
+   "website": null,
+   "name": "鳥つた",
+   "genre": "焼鳥",
+   "cats": [
+    "焼き鳥"
+   ]
+  },
+  {
+   "id": "x12",
+   "website": null,
+   "name": "鳥とう",
+   "genre": "焼鳥",
+   "cats": [
+    "焼き鳥"
+   ]
+  },
+  {
+   "id": "x9",
+   "website": null,
+   "name": "鳥佳",
+   "genre": "焼鳥",
+   "cats": [
+    "焼き鳥"
+   ]
+  },
+  {
+   "id": "x10",
+   "website": null,
+   "name": "鳥星",
+   "genre": "焼鳥",
+   "cats": [
+    "焼き鳥"
+   ]
   },
   {
    "id": "n3307031140",
    "name": "鶏ハウス",
    "genre": "焼鳥",
-   "website": null,
-   "lat": 35.6479493,
-   "lon": 139.7101432
+   "cats": [
+    "焼き鳥",
+    "大衆"
+   ],
+   "website": null
   }
  ]
 }

@@ -1,15 +1,17 @@
 # 恵比寿 居酒屋ガチャ
 
-恵比寿駅のまわり（半径約800m）の居酒屋から、ランダムで5件えらぶ静的サイト。
+恵比寿駅のまわりの居酒屋から、ランダムで5件えらぶ静的サイト。
+ジャンル（すべて・肉・魚・焼き鳥・大衆・和食・日本酒）をえらんでまわせる。
 
 - 公開先: https://kazuya83.github.io/DevelopingAnAppTogether/ （`gh-pages` ブランチ）
-- お店のデータ: OpenStreetMap（© OpenStreetMap contributors, ODbL）
+- お店のデータ: OpenStreetMap（© OpenStreetMap contributors, ODbL）＋ `extra_shops.json`（OSM に少ない焼き鳥・大衆系を Web のまとめ記事から手で足したもの）
 
 ## データの作り直し
 
 ```sh
-curl -s --data-urlencode "data@overpass-query.txt" https://overpass-api.de/api/interpreter -o raw.json
-python3 build_shops.py raw.json   # shops.json ができる
+curl -s --data-urlencode "data@overpass-query.txt"       https://overpass-api.de/api/interpreter -o raw.json
+curl -s --data-urlencode "data@overpass-query-extra.txt" https://overpass-api.de/api/interpreter -o raw-extra.json
+python3 build_shops.py raw.json raw-extra.json   # shops.json ができる
 ```
 
-居酒屋として使うお店は `build_shops.py` の `PICKS` で手で選んでいる。
+居酒屋として使うお店とそのジャンルは `build_shops.py` の `PICKS`（OSM の店）と `extra_shops.json`（手で足した店）で決めている。1店に複数のジャンルを付けられる。
