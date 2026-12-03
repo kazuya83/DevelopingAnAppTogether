@@ -4,6 +4,7 @@ import { esc, loading, toast } from "./ui.js";
 import { discussList, discussNew, discussDetail, contributors } from "./views/discuss.js";
 import { userHome, userEdit, userSettings, userProfile } from "./views/user.js";
 import { loginView } from "./views/login.js";
+import { mainView, featureView } from "./views/main.js";
 
 /** ログイン中のユーザなど、画面をまたいで使う状態 */
 export const session = { user: null, isAdmin: false, threshold: 5, loaded: false };
@@ -32,6 +33,7 @@ export function requireLogin() {
 
 const routes = [
   [/^#\/main$/, "main", mainView],
+  [/^#\/main\/([\w-]+)$/, "main", featureView],
   [/^#\/discuss$/, "discuss", discussList],
   [/^#\/discuss\/new$/, "discuss", discussNew],
   [/^#\/discuss\/(\d+)$/, "discuss", discussDetail],
@@ -42,11 +44,6 @@ const routes = [
   [/^#\/user\/settings$/, "user", userSettings],
   [/^#\/users\/([\w-]+)$/, "user", userProfile],
 ];
-
-function mainView(el) {
-  // メインはこれからみんなで作っていく場所。いまは「hope」を大きく表示する
-  el.innerHTML = `<div class="main-hope">hope</div>`;
-}
 
 let renderSeq = 0;
 

@@ -246,11 +246,11 @@ button, input, textarea { font: inherit; color: inherit; }
 
 /* メインタブの「hope」 */
 .main-hope {
-  min-height: calc(100vh - var(--tab-h) - var(--safe-top) - var(--safe-bottom) - 48px);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(64px, 28vw, 200px);
+  padding: 28px 0 20px;
+  font-size: clamp(64px, 22vw, 160px);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;
@@ -382,3 +382,24 @@ img, svg { -webkit-user-drag: none; }
   backdrop-filter: blur(16px);
   border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
 }
+
+/* メインタブの機能のカード */
+.feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.feature-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; color: var(--text); min-height: 140px; }
+.feature-card b { font-size: 17px; }
+.feature-card .small { line-height: 1.45; }
+.feature-icon { width: 46px; height: 46px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; background: var(--accent-grad, var(--accent)); margin-bottom: 4px; }
+.feature-card.add { border-style: dashed; background: transparent; box-shadow: none; }
+.feature-card.add .feature-icon { background: transparent; color: var(--accent); border: 2px dashed var(--accent); }
+
+/* トレンドニュース */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex-shrink: 0; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.chips button.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text, #fff); }
+.news-item { display: block; color: var(--text); }
+.news-title { font-weight: 700; line-height: 1.5; display: flex; gap: 6px; align-items: flex-start; }
+.news-title .news-trend { color: var(--like); margin-top: 3px; }
+.news-headline { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+.hint.center { text-align: center; }

@@ -6,6 +6,7 @@ import { auth, passkeys } from "./auth";
 import { comments, proposals } from "./proposals";
 import { blocks, me, reports, users } from "./users";
 import { retryPendingIssues, syncDevStatuses } from "./github";
+import { news } from "./news";
 import { rpInfo } from "./util";
 
 const app = new Hono<AppEnv>();
@@ -40,6 +41,7 @@ api.route("/comments", comments);
 api.route("/users", users);
 api.route("/blocks", blocks);
 api.route("/reports", reports);
+api.route("/news", news);
 
 api.notFound((c) => c.json({ error: "見つかりません" }, 404));
 api.onError((err, c) => {
