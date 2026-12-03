@@ -7,8 +7,10 @@
 
 OSM の中から居酒屋として使うお店を PICKS で手で選び、OSM に載っていないお店
 （焼き鳥・大衆系。Web のまとめ記事で見つけたもの）を extra_shops.json で足す。
+extra_shops.json の店は address から国土地理院の住所検索 API で座標を出し、
+lat/lon を extra_shops.json に書き戻す（2回目からは API を呼ばない）。
 """
-import json, sys, datetime
+import json, sys, datetime, time, urllib.parse, urllib.request
 
 CATEGORIES = ["肉", "魚", "焼き鳥", "大衆", "和食・日本酒"]
 
@@ -65,10 +67,33 @@ for key, (genre, cats) in PICKS.items():
         continue
     t = x["tags"]
     shops.append({"id": key, "name": t["name"], "genre": genre, "cats": cats,
-                  "website": t.get("website") or t.get("contact:website")})
+                  "website": t.get("website") or t.get("contact:website"),
+                  "lat": x.get("lat") or x["center"]["lat"], "lon": x.get("lon") or x["center"]["lon"]})
 
-for i, s in enumerate(json.load(open("extra_shops.json"))):
-    shops.append({"id": f"x{i}", "website": None, **s})
+
+def geocode(address):
+    url = "https://msearch.gsi.go.jp/address-search/AddressSearch?q=" + urllib.parse.quote(address)
+    with urllib.request.urlopen(url, timeout=20) as r:
+        hits = json.load(r)
+    time.sleep(1)
+    if not hits:
+        return None
+    lon, lat = hits[0]["geometry"]["coordinates"]
+    return round(lat, 6), round(lon, 6)
+
+
+extras = json.load(open("extra_shops.json"))
+for e in extras:
+    if e.get("address") and e.get("lat") is None:
+        ll = geocode(e["address"])
+        if ll:
+            e["lat"], e["lon"] = ll
+        else:
+            print("座標が見つからなかった:", e["name"], e["address"], file=sys.stderr)
+json.dump(extras, open("extra_shops.json", "w"), ensure_ascii=False, indent=1)
+for i, e in enumerate(extras):
+    shops.append({"id": f"x{i}", "website": None, "lat": None, "lon": None,
+                  **{k: v for k, v in e.items() if k != "address"}})
 
 for s in shops:
     bad = set(s["cats"]) - set(CATEGORIES)
@@ -77,4 +102,4 @@ for s in shops:
 shops.sort(key=lambda s: s["name"])
 json.dump({"fetchedAt": datetime.date.today().isoformat(), "categories": CATEGORIES, "shops": shops},
           open("shops.json", "w"), ensure_ascii=False, indent=1)
-print(len(shops), "件", {c: sum(c in s["cats"] for s in shops) for c in CATEGORIES})
+print(len(shops), "件", "座標なし:", [s["name"] for s in shops if s["lat"] is None], {c: sum(c in s["cats"] for s in shops) for c in CATEGORIES})
