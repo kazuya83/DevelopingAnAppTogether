@@ -169,6 +169,15 @@ scripts/issue-worker/uninstall.sh   # 止める
 - ログは `~/.local/share/minna-issue-worker/logs/` にあります。
 - `claude-failed` が付いた Issue は拾い直しません。もう一度試すときは、そのラベルを外してください。
 
+## メインタブ（機能のカード）
+
+メインタブには「hope」の下に機能のカードが並び、押すとその機能の画面（`#/main/<id>`）が開きます。
+
+- `public/js/views/main.js` と `public/js/features/` は、**みんなの提案で自由に作り替えてよい場所**です（Issue を拾う仕組みの Claude も変えてよい）。
+- 機能を足すときは、`public/js/features/` にファイルを 1 つ作り（`news.js` が見本）、`public/js/features/index.js` の `FEATURES` に並べます。
+- 機能から外部のサービスに直接通信はしません。データが要るときはサーバの API を使います（サーバの変更は人が行う）。
+- 第 1 弾は「トレンドニュース」：`/api/news?cat=...` が Yahoo!ニュースのトピックス（ジャンル別）と Google トレンドの急上昇ワードを取り、10 分ためておきます（`src/news.ts`）。
+
 ## 通知（iOS アプリ）
 
 自分の提案が「開発が決まった・AI が開発を始めた・アプリに反映された・見送りになった」とき、自分の提案にコメントが付いたとき、管理者には通報があったときに、iOS アプリへ通知を送ります（`src/push.ts`。Cloudflare Workers から APNs に直接送る）。
