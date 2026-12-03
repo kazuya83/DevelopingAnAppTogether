@@ -1,0 +1,5 @@
+[out:json][timeout:60];
+(
+  nwr["amenity"~"^(restaurant|pub|bar)$"](around:800,35.6467,139.7101);
+);
+out center tags;

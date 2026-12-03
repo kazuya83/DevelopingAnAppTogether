@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>恵比寿 居酒屋ガチャ</title>
+<meta name="description" content="恵比寿駅のまわりの居酒屋を、ランダムで5件えらびます。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏮</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>🏮 恵比寿 居酒屋ガチャ</h1>
+    <p class="lead">恵比寿駅のまわりの居酒屋から、ランダムで<strong>5件</strong>えらびます。</p>
+  </header>
+
+  <button id="draw" type="button" disabled>読み込み中…</button>
+
+  <ol id="results" aria-live="polite"></ol>
+
+  <footer>
+    <p id="count"></p>
+    <p>お店のデータ: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>（ODbL）。
+    営業時間・閉店などは変わっていることがあるので、行く前にマップでたしかめてください。</p>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

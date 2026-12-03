@@ -1,0 +1,197 @@
+{
+ "fetchedAt": "2026-12-03",
+ "shops": [
+  {
+   "id": "n6385845938",
+   "name": "67 Gyoza",
+   "genre": "餃子酒場",
+   "website": null,
+   "lat": 35.6483603,
+   "lon": 139.7108295
+  },
+  {
+   "id": "n5454328821",
+   "name": "Nikuzushi Ebisu Yokocho",
+   "genre": "肉寿司（横丁）",
+   "website": null,
+   "lat": 35.6482593,
+   "lon": 139.7107605
+  },
+  {
+   "id": "n4761168727",
+   "name": "Sake In Ebisu",
+   "genre": "日本酒バー",
+   "website": null,
+   "lat": 35.6480007,
+   "lon": 139.7078341
+  },
+  {
+   "id": "n12259937936",
+   "name": "Umeboshi Sour Speciality Shop Ebisu",
+   "genre": "梅干しサワー",
+   "website": "https://www.instagram.com/ume_sour_ebisu",
+   "lat": 35.6461605,
+   "lon": 139.7134956
+  },
+  {
+   "id": "n2386194729",
+   "name": "ちゃんこ部屋",
+   "genre": "ちゃんこ鍋",
+   "website": null,
+   "lat": 35.646385,
+   "lon": 139.708614
+  },
+  {
+   "id": "n6261090626",
+   "name": "はいさいキッチン",
+   "genre": "沖縄料理",
+   "website": null,
+   "lat": 35.6486709,
+   "lon": 139.7016225
+  },
+  {
+   "id": "n5199462908",
+   "name": "サカナズキ",
+   "genre": "魚・日本酒",
+   "website": null,
+   "lat": 35.6462452,
+   "lon": 139.7049889
+  },
+  {
+   "id": "n13468339501",
+   "name": "俺の割烹 炉ばた 恵比寿",
+   "genre": "炉端焼き・割烹",
+   "website": "https://www.oreno.co.jp/restaurant/robata_ebisu",
+   "lat": 35.6479042,
+   "lon": 139.7084964
+  },
+  {
+   "id": "n3165089820",
+   "name": "博多満月",
+   "genre": "もつ鍋",
+   "website": null,
+   "lat": 35.6478662,
+   "lon": 139.7097617
+  },
+  {
+   "id": "n4028237714",
+   "name": "恋酒場",
+   "genre": "居酒屋",
+   "website": null,
+   "lat": 35.6481091,
+   "lon": 139.7108708
+  },
+  {
+   "id": "n4663566841",
+   "name": "惠比壽橫丁",
+   "genre": "横丁（はしご酒）",
+   "website": null,
+   "lat": 35.6483349,
+   "lon": 139.710575
+  },
+  {
+   "id": "n2376706575",
+   "name": "手打ち酒菜蕎麦 初代",
+   "genre": "蕎麦居酒屋",
+   "website": null,
+   "lat": 35.6464709,
+   "lon": 139.708398
+  },
+  {
+   "id": "n3307021783",
+   "name": "村さ来",
+   "genre": "大衆居酒屋",
+   "website": null,
+   "lat": 35.6483323,
+   "lon": 139.7105599
+  },
+  {
+   "id": "n4346714044",
+   "name": "松玄 恵比寿",
+   "genre": "蕎麦・日本酒",
+   "website": null,
+   "lat": 35.6488567,
+   "lon": 139.7120689
+  },
+  {
+   "id": "n3888607528",
+   "name": "楚々",
+   "genre": "和食・日本酒",
+   "website": null,
+   "lat": 35.6476927,
+   "lon": 139.7031561
+  },
+  {
+   "id": "n10956836442",
+   "name": "沖縄Lover",
+   "genre": "沖縄料理",
+   "website": "https://instagram.com/okinawalover_ebisu",
+   "lat": 35.6497644,
+   "lon": 139.7119641
+  },
+  {
+   "id": "n2376705438",
+   "name": "浪花ひとくち餃子チャオチャオ",
+   "genre": "餃子酒場",
+   "website": null,
+   "lat": 35.646433,
+   "lon": 139.70835
+  },
+  {
+   "id": "n4344032282",
+   "name": "炉ばた屋",
+   "genre": "炉端焼き",
+   "website": null,
+   "lat": 35.6459815,
+   "lon": 139.7077506
+  },
+  {
+   "id": "n4438452791",
+   "name": "立道屋",
+   "genre": "立ち飲み",
+   "website": null,
+   "lat": 35.6469148,
+   "lon": 139.7020715
+  },
+  {
+   "id": "n4346723896",
+   "name": "米福",
+   "genre": "和食・居酒屋",
+   "website": null,
+   "lat": 35.6487161,
+   "lon": 139.7080805
+  },
+  {
+   "id": "n3529237854",
+   "name": "車",
+   "genre": "居酒屋",
+   "website": null,
+   "lat": 35.6496148,
+   "lon": 139.7088909
+  },
+  {
+   "id": "n6380223885",
+   "name": "魚Bar 一歩",
+   "genre": "魚・日本酒",
+   "website": null,
+   "lat": 35.6464347,
+   "lon": 139.7142227
+  },
+  {
+   "id": "n11248255715",
+   "name": "魚竹",
+   "genre": "魚料理",
+   "website": "http://ebisu-uotake.com/",
+   "lat": 35.6513592,
+   "lon": 139.7088587
+  },
+  {
+   "id": "n3307031140",
+   "name": "鶏ハウス",
+   "genre": "焼鳥",
+   "website": null,
+   "lat": 35.6479493,
+   "lon": 139.7101432
+  }
+ ]
+}
