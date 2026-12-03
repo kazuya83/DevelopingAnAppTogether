@@ -1,0 +1,6 @@
+[out:json][timeout:60];
+(
+  nwr["amenity"~"^(restaurant|pub|bar|fast_food)$"]["cuisine"~"yakitori|chicken|yakiniku|barbecue|meat|steak|horumon|seafood|fish|oden|kushikatsu|kushiage"](around:1100,35.6467,139.7101);
+  nwr["amenity"~"^(restaurant|pub|bar|fast_food)$"]["name"~"鳥|鶏|とり|串|焼肉|ホルモン|もつ|魚|酒場|大衆|立ち飲み|立呑|角打"](around:1100,35.6467,139.7101);
+);
+out center tags;
