@@ -416,8 +416,14 @@ img, svg { -webkit-user-drag: none; }
 .sg-event { background: color-mix(in srgb, #f5b800 28%, var(--card)); }
 .sg-event .sg-name { font-size: 9px; }
 .sg-dest { border: 2px solid var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--card)); }
-.sg-tokens { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 9px; }
-.sg-tokens i, .sg-player > i, .sg-rank i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1px solid #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2); }
+.sg-tokens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0; min-height: 14px; }
+.sg-person { display: inline-block; width: 11px; height: 14px; flex: none; filter: drop-shadow(0 0 0.6px rgb(0 0 0 / 0.5)); }
+.sg-player > .sg-person { width: 14px; height: 18px; }
+.sg-rank .sg-person { width: 12px; height: 15px; }
+.sg-hop { animation: sg-hop 0.22s ease-out; }
+@keyframes sg-hop { 0% { transform: translateY(0); } 50% { transform: translateY(-5px); } 100% { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .sg-hop { animation: none; } }
+.sg-dice { display: flex; gap: 6px; justify-content: center; }
 .sg-center { grid-row: 2 / 7; grid-column: 2 / 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 6px; min-width: 0; }
 .sg-dest-label { font-size: 14px; }
 .sg-dest-label b { color: var(--ok); }
@@ -426,8 +432,9 @@ img, svg { -webkit-user-drag: none; }
 .sg-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .sg-players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 .sg-player { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; padding: 10px 12px; font-size: 14px; }
-.sg-player > i { width: 12px; height: 12px; }
 .sg-player > span { grid-column: 2; }
+.sg-actions .btn { padding-left: 10px; padding-right: 10px; }
+.sg-actions .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
 .sg-player.active { outline: 2px solid var(--accent); }
 .sg-debt { color: var(--like); font-weight: 700; }
 .sg-log { font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px; }

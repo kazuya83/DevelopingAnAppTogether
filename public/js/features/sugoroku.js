@@ -77,6 +77,11 @@ function die(n) {
     .join("")}</svg>`;
 }
 
+// 人の形のコマ（頭と体）。色はプレイヤーの色
+function person(color, cls = "") {
+  return `<svg class="sg-person${cls ? ` ${cls}` : ""}" viewBox="0 0 12 16" aria-hidden="true"><path d="M1.5 15.3C1.5 10 3.2 7.6 6 7.6s4.5 2.4 4.5 7.7z" fill="${color}" stroke="#fff" stroke-width="1"/><circle cx="6" cy="4" r="3" fill="${color}" stroke="#fff" stroke-width="1"/></svg>`;
+}
+
 const STOP = Symbol("stop");
 let token = 0;
 
@@ -162,7 +167,7 @@ export default {
       const draw = () => {
         if (opt.humans > opt.total) opt.humans = opt.total;
         el.innerHTML = `<div class="card sg-setup">
-          <p class="muted small">サイコロで日本の駅をめぐり、止まった駅の物件を買って、毎年 3 月の決算で収入を得ます。目的地にいちばんに着くとボーナス。期間が終わったときに資産（お金＋物件）がいちばん多い人の勝ちです。</p>
+          <p class="muted small">自分の番には「サイコロ（1 個振る）」「急行（運賃を払ってサイコロ 2 個）」「歩く（1〜3 マスを選ぶ）」「バイト（進まずにお金をかせぐ）」から選んで日本の駅をめぐり、止まった駅の物件を買って、毎年 3 月の決算で収入を得ます。目的地にいちばんに着くとボーナス。期間が終わったときに資産（お金＋物件）がいちばん多い人の勝ちです。</p>
           <b>人数</b>${seg("total", [[2, "2 人"], [3, "3 人"], [4, "4 人"]])}
           <b>人が遊ぶのは</b>${seg("humans", Array.from({ length: opt.total }, (_, i) => [i + 1, i === 0 ? "1 人（ほかは CPU）" : `${i + 1} 人`]))}
           <b>期間</b>${seg("years", [[1, "1 年"], [3, "3 年"], [5, "5 年"]])}
@@ -193,6 +198,8 @@ export default {
         }).join("") + `<div class="sg-center" id="sg-center"></div>`;
       const center = el.querySelector("#sg-center");
 
+      let moving = -1; // いま歩いているプレイヤー（コマを跳ねさせる）
+
       const log = (msg) => {
         s.log.unshift(msg);
         s.log.length = Math.min(s.log.length, 6);
@@ -205,13 +212,13 @@ export default {
           cell.classList.toggle("sg-dest", i === s.dest);
           cell.style.boxShadow = owner !== undefined ? `inset 0 -4px 0 ${s.players[owner].color}` : "";
           cell.querySelector(".sg-tokens").innerHTML = s.players
-            .map((p, pi) => (p.pos === i ? `<i style="background:${p.color}" title="${esc(p.name)}"></i>` : ""))
+            .map((p, pi) => (p.pos === i ? person(p.color, pi === moving ? "sg-hop" : "") : ""))
             .join("");
         });
         el.querySelector("#sg-players").innerHTML = s.players
           .map((p, i) => {
             const n = Object.values(s.owners).filter((o) => o === i).length;
-            return `<div class="card sg-player${i === s.turn && !s.done ? " active" : ""}"><i style="background:${p.color}"></i>
+            return `<div class="card sg-player${i === s.turn && !s.done ? " active" : ""}">${person(p.color)}
               <b>${esc(p.name)}</b><span class="${p.money < 0 ? "sg-debt" : ""}">${yen(p.money)}</span>
               <span class="muted small">物件 ${n}・年収 ${yen(p.salary)}</span></div>`;
           })
@@ -232,40 +239,99 @@ export default {
       // ボタンを出して、押されたものの値を返す
       function choose(text, buttons) {
         setCenter(`<div class="sg-msg">${text}</div><div class="sg-actions">${buttons
-          .map(([v, l, primary]) => `<button class="btn small${primary ? " primary" : ""}" data-v="${v}">${l}</button>`)
+          .map(
+            ([v, l, primary, disabled]) =>
+              `<button class="btn small${primary ? " primary" : ""}" data-v="${v}"${disabled ? " disabled" : ""}>${l}</button>`,
+          )
           .join("")}</div>`);
         return new Promise((res) => {
           center.querySelector(".sg-actions").addEventListener("click", (e) => {
             const b = e.target.closest("button");
-            if (b) res(b.dataset.v);
+            if (b && !b.disabled) res(b.dataset.v);
           });
         });
       }
 
-      async function roll(p) {
-        if (p.cpu) {
-          setCenter(`<div class="sg-msg"><b style="color:${p.color}">${esc(p.name)}</b> の番</div>`);
-          await sleep(600);
-        } else {
-          await choose(`<b style="color:${p.color}">${esc(p.name)}</b> の番`, [["roll", "サイコロを振る", true]]);
-        }
-        let n = 1;
+      // サイコロを count 個振って、合計の目を返す
+      async function roll(count) {
+        let ns = [];
         for (let k = 0; k < 6; k++) {
-          n = rand(6) + 1;
-          setCenter(`<div class="sg-msg">${die(n)}</div>`);
+          ns = Array.from({ length: count }, () => rand(6) + 1);
+          setCenter(`<div class="sg-msg"><div class="sg-dice">${ns.map(die).join("")}</div></div>`);
           await sleep(80);
         }
-        setCenter(`<div class="sg-msg">${die(n)}<div><b>${n}</b> マス進む</div></div>`);
+        const n = ns.reduce((a, b) => a + b, 0);
+        setCenter(`<div class="sg-msg"><div class="sg-dice">${ns.map(die).join("")}</div><div><b>${n}</b> マス進む</div></div>`);
         await sleep(400);
         return n;
       }
 
+      // 番が来たら、何をするかを選ぶ。進むマスの数を返す（0 なら進まない）
+      async function act(pi) {
+        const p = s.players[pi];
+        const sc = scale(s);
+        const fare = Math.round(100 * sc);
+        const pay = Math.round(150 * sc);
+        const dist = (s.dest - p.pos + N) % N;
+        const who = `<b style="color:${p.color}">${esc(p.name)}</b>`;
+        let a;
+        let walk = 0;
+        if (p.cpu) {
+          if (dist >= 1 && dist <= 3) {
+            a = "walk";
+            walk = dist;
+          } else if (p.money < 0) a = "work";
+          else if (dist >= 8 && p.money >= fare + 300) a = "express";
+          else a = "roll";
+          setCenter(`<div class="sg-msg">${who} の番</div>`);
+          await sleep(600);
+        } else {
+          for (;;) {
+            a = await choose(`${who} の番<div class="muted small">目的地まで あと ${dist} マス</div>`, [
+              ["roll", "サイコロ", true],
+              ["express", `急行 -${yen(fare)}`, false, p.money < fare],
+              ["walk", "歩く"],
+              ["work", `バイト +${yen(pay)}`],
+            ]);
+            if (a !== "walk") break;
+            const w = await choose(`${who} は何マス歩く？`, [["1", "1 マス"], ["2", "2 マス"], ["3", "3 マス"], ["back", "戻る"]]);
+            if (w !== "back") {
+              walk = +w;
+              break;
+            }
+          }
+        }
+        if (!alive()) throw STOP;
+        if (a === "express") {
+          p.money -= fare;
+          log(`${p.name}：急行に乗った（-${yen(fare)}）`);
+          drawBoard();
+          return roll(2);
+        }
+        if (a === "walk") {
+          log(`${p.name}：${walk} マス歩いた`);
+          setCenter(`<div class="sg-msg">${who} は <b>${walk}</b> マス歩く</div>`);
+          await sleep(400);
+          return walk;
+        }
+        if (a === "work") {
+          p.money += pay;
+          log(`${p.name}：アルバイトで働いた。+${yen(pay)}`);
+          setCenter(`<div class="sg-msg">${who} はアルバイト<br><b>+${yen(pay)}</b></div>`);
+          drawBoard();
+          await sleep(900);
+          return 0;
+        }
+        return roll(1);
+      }
+
       async function move(pi, steps) {
         const p = s.players[pi];
+        moving = pi;
         for (let k = 0; k < steps; k++) {
           p.pos = (p.pos + 1) % N;
           drawBoard();
-          await sleep(170);
+          await sleep(220);
           if (p.pos === s.dest) {
             const bonus = Math.round(1000 * scale(s));
             p.money += bonus;
@@ -276,6 +342,8 @@ export default {
             await sleep(1100);
           }
         }
+        moving = -1;
+        drawBoard();
       }
 
       async function land(pi) {
@@ -337,7 +405,7 @@ export default {
         clear();
         const order = s.players.map((p, i) => ({ p, a: assets(s, i) })).sort((x, y) => y.a - x.a);
         setCenter(`<div class="sg-msg"><b>ゲーム終了！</b><ol class="sg-rank">${order
-          .map(({ p, a }) => `<li><i style="background:${p.color}"></i>${esc(p.name)}<span>${yen(a)}</span></li>`)
+          .map(({ p, a }) => `<li>${person(p.color)}${esc(p.name)}<span>${yen(a)}</span></li>`)
           .join("")}</ol></div><div class="sg-actions"><button class="btn small primary" id="sg-again">もう一度遊ぶ</button></div>`);
         center.querySelector(".muted").textContent = `${s.years} 年間おつかれさまでした`;
         center.querySelector("#sg-again").addEventListener("click", setup);
@@ -352,9 +420,11 @@ export default {
             const p = s.players[pi];
             let again = true;
             while (again) {
-              const n = await roll(p);
-              await move(pi, n);
-              again = (await land(pi)) === "again";
+              const n = await act(pi);
+              if (n > 0) {
+                await move(pi, n);
+                again = (await land(pi)) === "again";
+              } else again = false;
               await sleep(p.cpu ? 900 : 500);
             }
             s.turn++;
