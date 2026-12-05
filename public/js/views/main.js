@@ -1,4 +1,4 @@
-// メインタブ。上に「hope」（最初の提案で生まれた言葉）、その下に機能のカードが並ぶ。
+// メインタブ。上にヘッダー「みんなでアプリ開発」（最初は「hope」だった）、その下に機能のカードが並ぶ。
 // ここと public/js/features/ は、みんなの提案で自由に作り替えてよい場所。
 import { FEATURES } from "../features/index.js";
 import { esc } from "../ui.js";
@@ -6,7 +6,7 @@ import { icon } from "../icons.js";
 
 export function mainView(el) {
   el.innerHTML = `
-    <div class="main-hope">hope</div>
+    <div class="main-hope" role="heading" aria-level="1">みんなでアプリ開発</div>
     <div class="feature-grid">
       ${FEATURES.map(
         (f) => `<a class="card feature-card" href="#/main/${esc(f.id)}">
