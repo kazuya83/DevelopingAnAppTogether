@@ -193,22 +193,35 @@ export async function discussDetail(el, id) {
       </button>
       ${likeBox(p, data.threshold)}
       ${thresholdNote(data.thresholdInfo) ? `<div class="hint">${thresholdNote(data.thresholdInfo)}</div>` : ""}`;
-    likeArea.querySelector("#like").addEventListener("click", (e) => {
+    likeArea.querySelector("#like").addEventListener("click", async () => {
+      if (likePending) return;
       if (!requireLogin()) return;
-      busy(e.currentTarget, async () => {
-        try {
-          const r = p.liked ? await api.del(`/proposals/${id}/like`) : await api.post(`/proposals/${id}/like`);
-          Object.assign(p, r, { liked: !!r.liked });
-          renderLike();
-          // いいねしたときはハートを弾ませる
-          if (p.liked) likeArea.querySelector(".heart")?.classList.add("pop");
-          if (r.status === "issued" && p.issue_url) toast("いいねが集まり、GitHub Issue になりました！");
-        } catch (err) {
-          toast(err.message);
-        }
-      });
+      likePending = true;
+      // 押したらすぐ見た目を変える（サーバの返事を待たない）
+      const before = { liked: p.liked, like_count: p.like_count };
+      p.liked = !before.liked;
+      p.like_count = Math.max(0, before.like_count + (p.liked ? 1 : -1));
+      renderLike();
+      // いいねしたときはハートを弾ませる
+      if (p.liked) likeArea.querySelector(".heart")?.classList.add("pop");
+      try {
+        const r = before.liked ? await api.del(`/proposals/${id}/like`) : await api.post(`/proposals/${id}/like`);
+        const shown = { liked: p.liked, like_count: p.like_count, status: p.status };
+        Object.assign(p, r, { liked: !!r.liked });
+        // 予想と違ったときだけ描き直す（ハートの動きを途中で止めないため）
+        if (p.liked !== shown.liked || p.like_count !== shown.like_count || p.status !== shown.status) renderLike();
+        if (r.status === "issued" && p.issue_url) toast("いいねが集まり、GitHub Issue になりました！");
+      } catch (err) {
+        // 失敗したら元に戻す
+        Object.assign(p, before);
+        renderLike();
+        toast(err.message);
+      } finally {
+        likePending = false;
+      }
     });
   };
+  let likePending = false;
   p.liked = !!p.liked;
   renderLike();
 
