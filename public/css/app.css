@@ -407,32 +407,33 @@ img, svg { -webkit-user-drag: none; }
 /* 人生すごろく */
 .sg-setup b { display: block; margin-top: 8px; font-size: 14px; }
 .sg-setup .segmented { margin: 6px 0 4px; }
-.sg-board { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 3px; aspect-ratio: 1; margin-bottom: 12px; }
-.sg-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 3px 1px; border-radius: 8px;
-  background: var(--card); border: 1px solid var(--line); overflow: hidden; min-width: 0; }
-.sg-name { font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; word-break: keep-all; }
-.sg-plus { background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
-.sg-minus { background: color-mix(in srgb, var(--like) 22%, var(--card)); }
-.sg-event { background: color-mix(in srgb, #f5b800 28%, var(--card)); }
-.sg-event .sg-name { font-size: 9px; }
-.sg-dest { border: 2px solid var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--card)); }
-.sg-tokens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0; min-height: 14px; }
-.sg-person { display: inline-block; width: 11px; height: 14px; flex: none; filter: drop-shadow(0 0 0.6px rgb(0 0 0 / 0.5)); }
-.sg-player > .sg-person { width: 14px; height: 18px; }
-.sg-rank .sg-person { width: 12px; height: 15px; }
-.sg-hop { animation: sg-hop 0.22s ease-out; }
-@keyframes sg-hop { 0% { transform: translateY(0); } 50% { transform: translateY(-5px); } 100% { transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .sg-hop { animation: none; } }
+.sg3-wrap { position: relative; margin-bottom: 4px; }
+.sg3-canvas { display: block; width: 100%; height: 300px; border-radius: 14px; border: 1px solid var(--line); touch-action: none; cursor: grab; }
+.sg3-canvas:active { cursor: grabbing; }
+.sg3-tools { position: absolute; top: 8px; right: 8px; }
+.sg3-tools .btn { padding: 4px 10px; font-size: 13px; }
+.sg-panel { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; margin-bottom: 12px; min-height: 120px; }
+.sg-head { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.sg-person { display: inline-block; width: 14px; height: 18px; flex: none; filter: drop-shadow(0 0 0.6px rgb(0 0 0 / 0.5)); }
+.sg-heart { width: 13px; height: 13px; flex: none; color: #e0679b; vertical-align: -2px; }
 .sg-dice { display: flex; gap: 6px; justify-content: center; }
-.sg-center { grid-row: 2 / 7; grid-column: 2 / 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 6px; min-width: 0; }
-.sg-dest-label { font-size: 14px; }
-.sg-dest-label b { color: var(--ok); }
+.sg-player-head { display: flex; align-items: center; gap: 6px; }
+.sg-player-head > span { margin-left: auto; font-weight: 700; }
+.sg-love { display: flex; align-items: center; gap: 4px; font-size: 12px; margin-top: 3px; }
+.sg-love span { min-width: 3.5em; }
+.sg-love i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.sg-love u { display: block; height: 100%; background: #e0679b; }
+.sg-love b { min-width: 2.6em; text-align: right; }
+.sg-love.married { font-weight: 700; }
+.sg-cards { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.sg-cards span { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, #8e63e6 18%, var(--card)); color: var(--text); }
+.sg-rank-name { display: flex; flex-direction: column; }
+.sg-rank-name small { font-size: 11px; }
 .sg-msg { font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .sg-die { color: var(--text); }
 .sg-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .sg-players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
-.sg-player { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; padding: 10px 12px; font-size: 14px; }
-.sg-player > span { grid-column: 2; }
+.sg-player { padding: 10px 12px; font-size: 14px; min-width: 0; }
 .sg-actions .btn { padding-left: 10px; padding-right: 10px; }
 .sg-actions .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
 .sg-player.active { outline: 2px solid var(--accent); }

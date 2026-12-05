@@ -1,62 +1,74 @@
-// 人生すごろく（鉄道の旅）：日本の駅をめぐりながら、お金をためて物件を買い、資産の多さを競うすごろく。
-// ブラウザの中だけで完結する（サーバや外部とは通信しない）。続きは端末の localStorage に残す。
+// 人生すごろく（3D）：生まれてから幼少期・小学校・中学校・高校を過ごし、大学に進むか就職するかを選んで、
+// 恋愛・結婚・子育てをしながらゴール（老後）をめざすすごろく。いちばんお金をためた人の勝ち。
+// 盤面とコマは canvas に自前で 3D に描く（外部のライブラリやサーバとは通信しない）。続きは端末の localStorage に残す。
 import { esc } from "../ui.js";
 
-const SAVE_KEY = "minna-sugoroku-v1";
+const SAVE_KEY = "minna-sugoroku-v2";
 const COLORS = ["#e5484d", "#4f6bed", "#1f9d55", "#f08c00"];
 
-// 盤面（時計回りの 1 周 24 マス）。city は駅（物件を買える）、plus は青、minus は赤、event は人生のできごと
-const BOARD = [
-  { type: "city", name: "東京", prop: "高層オフィス", price: 5000, rate: 6 },
-  { type: "plus" },
-  { type: "city", name: "横浜", prop: "中華料理店", price: 1500, rate: 10 },
-  { type: "event" },
-  { type: "city", name: "静岡", prop: "茶畑", price: 600, rate: 15 },
-  { type: "city", name: "名古屋", prop: "自動車工場", price: 4000, rate: 8 },
-  { type: "minus" },
-  { type: "city", name: "京都", prop: "老舗旅館", price: 2500, rate: 9 },
-  { type: "city", name: "大阪", prop: "たこ焼き屋", price: 300, rate: 30 },
-  { type: "plus" },
-  { type: "city", name: "神戸", prop: "洋菓子店", price: 1200, rate: 12 },
-  { type: "event" },
-  { type: "city", name: "広島", prop: "造船所", price: 3500, rate: 8 },
-  { type: "city", name: "福岡", prop: "屋台通り", price: 800, rate: 18 },
-  { type: "minus" },
-  { type: "city", name: "鹿児島", prop: "焼酎蔵", price: 1000, rate: 14 },
-  { type: "city", name: "那覇", prop: "リゾートホテル", price: 3000, rate: 10 },
-  { type: "plus" },
-  { type: "city", name: "高松", prop: "うどん屋", price: 400, rate: 25 },
-  { type: "city", name: "金沢", prop: "金箔工房", price: 1800, rate: 11 },
-  { type: "event" },
-  { type: "city", name: "仙台", prop: "牛たん店", price: 900, rate: 16 },
-  { type: "minus" },
-  { type: "city", name: "札幌", prop: "ラーメン横丁", price: 2000, rate: 12 },
+// 人生の段階と、その段階に並ぶマス（1 文字が 1 マス）
+//   S 誕生  P 給料日（学生はお小遣い）  + ラッキー  - ピンチ  E できごと  M 出会い  D デート
+//   C カード  B 出産  R 進路（必ず止まる）  G 卒業（大学生は必ず止まる）  Z ゴール
+const STAGES = [
+  { name: "幼少期", tiles: "SE+CE-E", base: 1, size: 0.62 },
+  { name: "小学校", tiles: "E+C-EPE+C", base: 2, size: 0.72 },
+  { name: "中学校", tiles: "ME+CD-EP", base: 3, size: 0.82 },
+  { name: "高校", tiles: "MDEC+-DR", base: 5, size: 0.92 },
+  { name: "大学・新社会人", tiles: "PMDCEPG", base: 10, size: 1 },
+  { name: "社会人", tiles: "PMDBEC+P-BDPBE", base: 40, size: 1 },
+  { name: "老後", tiles: "PE+C-EPZ", base: 40, size: 1 },
 ];
+const BOARD = STAGES.flatMap((st, si) => [...st.tiles].map((t, k) => ({ t, stage: si, first: k === 0 })));
 const N = BOARD.length;
-const CITIES = BOARD.map((c, i) => (c.type === "city" ? i : -1)).filter((i) => i >= 0);
 
-// 7×7 のまわり（24 マス）に並べる位置
-function cellPos(i) {
-  if (i <= 6) return [1, i + 1];
-  if (i <= 12) return [i - 5, 7];
-  if (i <= 18) return [7, 19 - i];
-  return [25 - i, 1];
-}
+const TYPES = {
+  S: { label: "誕生", color: "#f5c542" },
+  P: { label: "給料日", color: "#2fb37a", light: true },
+  "+": { label: "ラッキー", color: "#4f8bed", light: true },
+  "-": { label: "ピンチ", color: "#e5484d", light: true },
+  E: { label: "できごと", color: "#f1efe8" },
+  M: { label: "出会い", color: "#ff9ec4" },
+  D: { label: "デート", color: "#e0679b", light: true },
+  C: { label: "カード", color: "#8e63e6", light: true },
+  B: { label: "出産", color: "#ffb565" },
+  R: { label: "進路", color: "#ffd34d" },
+  G: { label: "卒業", color: "#ffd34d" },
+  Z: { label: "ゴール", color: "#f5c542" },
+};
+const tileLabel = (b) => (b.t === "P" && b.stage < 4 ? "お小遣い" : TYPES[b.t].label);
 
-const PLUS = ["臨時ボーナスが出た", "ポイントがたまっていた", "落とし物を届けてお礼をもらった", "フリマで不用品が売れた"];
-const MINUS = ["財布を落とした", "乗り過ごしてタクシーで戻った", "スマホの画面を割った", "急な修理代がかかった"];
+const NAMES = ["ひかる", "あおい", "ゆう", "はるか", "まこと", "つばさ", "なぎさ", "かおる", "みずき", "あきら", "ひなた", "そら", "りく", "あさひ", "いつき", "しのぶ"];
+const SPOTS = ["水族館", "遊園地", "映画館", "動物園", "花火大会", "カフェ", "夜景の見える公園", "海"];
+const HS_JOBS = [["パン屋さん", 120], ["大工さん", 140], ["工場のスタッフ", 130], ["美容師", 120], ["消防士", 150]];
+const UNIV_JOBS = [["会社員", 180], ["エンジニア", 220], ["学校の先生", 190], ["公務員", 180], ["お医者さん", 300], ["研究者", 200]];
+const TUITION = 300;
+const GOAL_BONUS = [300, 200, 100, 50];
+const SENDING = 30; // 働いている子ども 1 人からの仕送り（1 ターンごと）
+
+// できごと（段階ごと）：[文章, お金, 給料の上がり幅]
 const EVENTS = [
-  { text: "就職祝いをもらった", money: 200 },
-  { text: "結婚！ご祝儀が集まった", money: 500 },
-  { text: "子どもが生まれた。にぎやかになった分、出費も増えた", money: -300 },
-  { text: "宝くじが当たった", money: 1000 },
-  { text: "車を買い替えた", money: -400 },
-  { text: "昇進！年収が 100 万円上がった", salary: 100 },
-  { text: "副業がうまくいった。年収が 50 万円上がった", salary: 50 },
-  { text: "家族旅行に出かけた", money: -200 },
-  { text: "急行に乗れた。もう一度サイコロを振れる", again: true },
-  { text: "資格を取った。年収が 80 万円上がった", salary: 80 },
+  [["はじめて歩いた", 0], ["お年玉をもらった", 3], ["七五三でお祝いをもらった", 2], ["おもちゃを壊してしまった", -1], ["公園で友だちと遊んだ", 0]],
+  [["運動会で 1 等になった", 1], ["自由研究で賞をとった", 2], ["遠足でお弁当を落とした", -1], ["習いごとを始めた", -3], ["お手伝いでお小遣いをもらった", 2]],
+  [["部活で大会に出た", 0], ["テストで学年 1 位", 3], ["修学旅行でおみやげを買いすぎた", -3], ["スマホを買ってもらった", 0], ["文化祭のクラス劇が大成功", 1]],
+  [["アルバイト代が入った", 10], ["模試の結果がよかった", 0], ["自転車が壊れた", -5], ["修学旅行で海外へ", -10], ["文化祭で人気者に", 0]],
+  [["サークルの合宿に参加した", -10], ["インターンで評価された", 10], ["資格を取った", 0, 10], ["一人暮らしを始めた", -30], ["家族にごちそうした", -10]],
+  [["昇進した", 0, 30], ["家を買った", -300], ["車を買い替えた", -150], ["副業が当たった", 150], ["資格を取った", 0, 20], ["宝くじが当たった", 300]],
+  [["退職金が出た", 300], ["世界一周旅行に出かけた", -200], ["孫にお小遣いをあげた", -20], ["家庭菜園が大豊作", 10], ["健康診断で異常なし", 0]],
 ];
+const PLUS = [["おばあちゃんからお小遣い", "懸賞が当たった", "お年玉が多かった"], ["臨時ボーナスが出た", "フリマで不用品が売れた", "ポイントがたまっていた"]];
+const MINUS = [["かさをなくした", "メガネを壊した", "ゲームを買いすぎた"], ["スマホの画面を割った", "急な修理代がかかった", "財布を落とした"]];
+
+// アクションカード（3 枚まで持てて、1 ターンに 1 枚だけ使える）
+const CARDS = {
+  express: { name: "急行券", text: "このターンはサイコロを 2 個振れる" },
+  exact: { name: "ぴったり券", text: "1〜6 の好きな数だけ進める" },
+  date: { name: "デート券", text: "好きな相手の愛情 +25%" },
+  ring: { name: "指輪", text: "このターンのプロポーズ成功率 +30%" },
+  bonus: { name: "臨時ボーナス", text: "給料（学生はお小遣い）を 1 回分もらえる" },
+  guard: { name: "お守り", text: "次の「ピンチ」を 1 回ふせぐ" },
+};
+const CARD_KEYS = Object.keys(CARDS);
+const MAX_CARDS = 3;
 
 const rand = (n) => Math.floor(Math.random() * n);
 const pick = (a) => a[rand(a.length)];
@@ -77,10 +89,34 @@ function die(n) {
     .join("")}</svg>`;
 }
 
-// 人の形のコマ（頭と体）。色はプレイヤーの色
-function person(color, cls = "") {
-  return `<svg class="sg-person${cls ? ` ${cls}` : ""}" viewBox="0 0 12 16" aria-hidden="true"><path d="M1.5 15.3C1.5 10 3.2 7.6 6 7.6s4.5 2.4 4.5 7.7z" fill="${color}" stroke="#fff" stroke-width="1"/><circle cx="6" cy="4" r="3" fill="${color}" stroke="#fff" stroke-width="1"/></svg>`;
+// 一覧に出す小さな人の形（頭と体）
+function person(color) {
+  return `<svg class="sg-person" viewBox="0 0 12 16" aria-hidden="true"><path d="M1.5 15.3C1.5 10 3.2 7.6 6 7.6s4.5 2.4 4.5 7.7z" fill="${color}" stroke="#fff" stroke-width="1"/><circle cx="6" cy="4" r="3" fill="${color}" stroke="#fff" stroke-width="1"/></svg>`;
 }
+const heart = `<svg class="sg-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>`;
+
+// 色の明るさを変える
+function rgbOf(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+const shade = (hex, f) => `rgb(${rgbOf(hex).map((c) => (c * f) | 0).join(",")})`;
+const tint = (hex, f) => `rgb(${rgbOf(hex).map((c) => (c + (255 - c) * f) | 0).join(",")})`;
+const lightHex = (hex, f) => `#${rgbOf(hex).map((c) => ((c + (255 - c) * f) | 0).toString(16).padStart(2, "0")).join("")}`;
+
+// 盤面の位置：8 マスの列をジグザグにつなぐ（列のあいだに 1 マスのつなぎ）
+const SP = 1.3;
+const TILE_H = 0.22;
+function tileXY(i) {
+  const b = Math.floor(i / 9);
+  const k = i % 9;
+  const right = b % 2 === 0;
+  const x = k < 8 ? (right ? k : 7 - k) : right ? 7 : 0;
+  const y = k < 8 ? b * 2 : b * 2 + 1;
+  return [(x - 3.5) * SP, y * SP];
+}
+const BOARD_LEN = tileXY(N - 1)[1];
+const OFFSETS = [[-0.22, -0.2], [0.22, -0.2], [-0.22, 0.2], [0.22, 0.2]];
 
 const STOP = Symbol("stop");
 let token = 0;
@@ -88,7 +124,7 @@ let token = 0;
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-    return s && s.v === 1 && !s.done ? s : null;
+    return s && s.v === 2 && !s.done ? s : null;
   } catch {
     return null;
   }
@@ -104,45 +140,62 @@ const clear = () => {
   } catch {}
 };
 
-function newGame(total, humans, years) {
+function newGame(total, humans) {
   const players = Array.from({ length: total }, (_, i) => ({
     name: i < humans ? (humans === 1 ? "あなた" : `プレイヤー${i + 1}`) : `CPU${i - humans + 1}`,
     cpu: i >= humans,
     color: COLORS[i],
     pos: 0,
-    money: 1000,
-    salary: 300,
+    money: 5,
+    route: "", // "univ"（大学に進学）か "job"（高校を出て就職）
+    job: "",
+    salary: 0,
+    partners: [], // { name, love }（love は愛情の割合 0〜100）
+    spouse: "",
+    kids: [], // 子どもの成長（0 赤ちゃん・1 小学生・2 中学生・3 以上は社会人）
+    cards: [pick(CARD_KEYS)],
+    guard: false,
+    rested: false,
+    done: 0, // ゴールした順位
   }));
-  return { v: 1, years, month: 0, turn: 0, players, owners: {}, dest: newDest(0), log: ["東京駅から出発！"], done: false };
+  return { v: 2, turn: 0, players, finished: 0, log: ["人生のスタート！"], done: false };
 }
 
-function newDest(from) {
-  let d;
-  do d = pick(CITIES);
-  while (d === from);
-  return d;
+const stageOf = (p) => BOARD[p.pos].stage;
+function stageLabel(p) {
+  if (p.done) return `ゴール（${p.done} 位）`;
+  const st = stageOf(p);
+  if (st <= 3) return ["幼少期", "小学生", "中学生", "高校生"][st];
+  if (st === 6) return "老後";
+  if (!p.job) return p.route === "univ" ? "大学生" : "高校卒業";
+  return p.job;
 }
-
-const scale = (s) => 1 + Math.floor(s.month / 12) * 0.5;
-const calMonth = (s) => ((s.month + 3) % 12) + 1;
-const assets = (s, i) =>
-  s.players[i].money + Object.entries(s.owners).reduce((sum, [c, o]) => (o === i ? sum + BOARD[+c].price : sum), 0);
+const income = (p) => (p.job ? p.salary : [1, 2, 3, 5, 8, 8, 8][stageOf(p)]);
+const canDate = (p) => !p.done && !p.spouse && p.partners.length > 0 && stageOf(p) >= 2;
+const canPropose = (p) => !p.done && !p.spouse && p.partners.length > 0 && stageOf(p) >= 4;
+const isStop = (p, i) => BOARD[i].t === "R" || BOARD[i].t === "Z" || (BOARD[i].t === "G" && p.route === "univ" && !p.job);
+function cardUsable(p, k, ts) {
+  if (k === "date") return canDate(p);
+  if (k === "ring") return canPropose(p) && !ts.proposed && !ts.ring;
+  if (k === "express") return !ts.express;
+  return true;
+}
 
 export default {
   id: "sugoroku",
   title: "人生すごろく",
-  description: "鉄道で日本をめぐり、物件を買って資産を競う",
+  description: "3D の盤面で、学校・進路・恋愛・子育てを生きぬく",
   icon: "dice",
   render(el) {
     const my = ++token;
     const alive = () => my === token && el.isConnected;
-    const sleep = (ms) =>
-      new Promise((res, rej) => setTimeout(() => (alive() ? res() : rej(STOP)), ms));
+    const sleep = (ms) => new Promise((res, rej) => setTimeout(() => (alive() ? res() : rej(STOP)), ms));
 
     const saved = load();
     if (saved) {
+      const p = saved.players[saved.turn];
       el.innerHTML = `<div class="card sg-setup">
-        <p>前回のゲームが途中です（${Math.floor(saved.month / 12) + 1} 年目 ${calMonth(saved)} 月）。</p>
+        <p>前回のゲームが途中です（${esc(p.name)}の番・${esc(stageLabel(p))}）。</p>
         <div class="row-buttons"><button class="btn primary" data-a="resume">続きから</button><button class="btn" data-a="new">新しく始める</button></div>
       </div>`;
       el.querySelector(".row-buttons").addEventListener("click", (e) => {
@@ -159,7 +212,7 @@ export default {
     setup();
 
     function setup() {
-      const opt = { total: 4, humans: 1, years: 3 };
+      const opt = { total: 4, humans: 1 };
       const seg = (key, items) =>
         `<div class="segmented" data-key="${key}">${items
           .map(([v, l]) => `<button data-v="${v}" class="${opt[key] === v ? "active" : ""}">${l}</button>`)
@@ -167,10 +220,9 @@ export default {
       const draw = () => {
         if (opt.humans > opt.total) opt.humans = opt.total;
         el.innerHTML = `<div class="card sg-setup">
-          <p class="muted small">自分の番には「サイコロ（1 個振る）」「急行（運賃を払ってサイコロ 2 個）」「歩く（1〜3 マスを選ぶ）」「バイト（進まずにお金をかせぐ）」から選んで日本の駅をめぐり、止まった駅の物件を買って、毎年 3 月の決算で収入を得ます。目的地にいちばんに着くとボーナス。期間が終わったときに資産（お金＋物件）がいちばん多い人の勝ちです。</p>
+          <p class="muted small">生まれてから幼少期・小学校・中学校・高校と進み、高校の終わりに「大学に進学（学費がかかるが給料の高い仕事に就ける）」か「就職」かを選びます。中学生からは出会ったお相手とデートして愛情（%）を高められ、高校を卒業したら好きなときにプロポーズできます（愛情の % が成功する確率）。結婚すると出産マスで子どもが生まれ、子どもが働き始めると仕送りが届きます。アクションカードは 3 枚まで持てて、1 ターンに 1 枚使えます。全員がゴールしたとき、お金がいちばん多い人の勝ちです。</p>
           <b>人数</b>${seg("total", [[2, "2 人"], [3, "3 人"], [4, "4 人"]])}
           <b>人が遊ぶのは</b>${seg("humans", Array.from({ length: opt.total }, (_, i) => [i + 1, i === 0 ? "1 人（ほかは CPU）" : `${i + 1} 人`]))}
-          <b>期間</b>${seg("years", [[1, "1 年"], [3, "3 年"], [5, "5 年"]])}
           <button class="btn primary block" id="sg-start">はじめる</button>
           <p class="hint">2 人以上で遊ぶときは、この端末を順番に回してください。</p>
         </div>`;
@@ -182,258 +234,736 @@ export default {
             draw();
           }),
         );
-        el.querySelector("#sg-start").addEventListener("click", () => play(newGame(opt.total, opt.humans, opt.years)));
+        el.querySelector("#sg-start").addEventListener("click", () => play(newGame(opt.total, opt.humans)));
       };
       draw();
     }
 
     function play(s) {
-      el.innerHTML = `<div class="sg-board" id="sg-board"></div><div class="sg-players" id="sg-players"></div><div class="card sg-log" id="sg-log"></div>`;
-      const boardEl = el.querySelector("#sg-board");
-      boardEl.innerHTML =
-        BOARD.map((c, i) => {
-          const [r, col] = cellPos(i);
-          const label = c.type === "city" ? esc(c.name) : c.type === "plus" ? "青" : c.type === "minus" ? "赤" : "イベント";
-          return `<div class="sg-cell sg-${c.type}" data-i="${i}" style="grid-row:${r};grid-column:${col}"><span class="sg-name">${label}</span><span class="sg-tokens"></span></div>`;
-        }).join("") + `<div class="sg-center" id="sg-center"></div>`;
-      const center = el.querySelector("#sg-center");
+      el.innerHTML = `<div class="sg3-wrap"><canvas class="sg3-canvas" aria-label="すごろくの盤面"></canvas>
+          <div class="sg3-tools"><button class="btn small" id="sg-view">全体を見る</button></div></div>
+        <p class="hint center">盤面はドラッグで回転、ホイールで拡大・縮小できます。</p>
+        <div class="card sg-panel" id="sg-panel"></div>
+        <div class="sg-players" id="sg-players"></div>
+        <div class="card sg-log" id="sg-log"></div>`;
+      const panel = el.querySelector("#sg-panel");
+      const canvas = el.querySelector("canvas");
+      const ctx = canvas.getContext("2d");
 
-      let moving = -1; // いま歩いているプレイヤー（コマを跳ねさせる）
+      // ---- 3D の描画 ----
+      const cam = { yaw: 0.35, pitch: 0.92, dist: 9, tx: 0, ty: 0, overview: false };
+      let anim = null; // { pi, from, to, t0, dur } 歩いているコマ
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const dark = matchMedia("(prefers-color-scheme: dark)");
 
+      el.querySelector("#sg-view").addEventListener("click", (e) => {
+        cam.overview = !cam.overview;
+        e.currentTarget.textContent = cam.overview ? "コマを追う" : "全体を見る";
+      });
+      let drag = null;
+      canvas.addEventListener("pointerdown", (e) => {
+        drag = { x: e.clientX, y: e.clientY };
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        cam.yaw -= (e.clientX - drag.x) * 0.008;
+        cam.pitch = Math.min(1.4, Math.max(0.45, cam.pitch + (e.clientY - drag.y) * 0.006));
+        drag = { x: e.clientX, y: e.clientY };
+      });
+      const endDrag = () => (drag = null);
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+      canvas.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          cam.dist = Math.min(28, Math.max(5, cam.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
+        },
+        { passive: false },
+      );
+
+      // プレイヤーの今の位置（歩いている途中も含む）
+      function playerXY(pi, now) {
+        const [ox, oy] = OFFSETS[pi];
+        if (anim && anim.pi === pi) {
+          const t = Math.min(1, (now - anim.t0) / anim.dur);
+          return [anim.from[0] + (anim.to[0] - anim.from[0]) * t + ox, anim.from[1] + (anim.to[1] - anim.from[1]) * t + oy, reduce ? 0 : Math.sin(Math.PI * t) * 0.45];
+        }
+        const [x, y] = tileXY(s.players[pi].pos);
+        return [x + ox, y + oy, 0];
+      }
+
+      function frame(now) {
+        if (!alive() || !canvas.isConnected) return;
+        render(now);
+        requestAnimationFrame(frame);
+      }
+
+      function render(now) {
+        const dpr = window.devicePixelRatio || 1;
+        const W = canvas.clientWidth || 320;
+        const H = Math.round(Math.min(W * 0.8, 460));
+        if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          canvas.style.height = `${H}px`;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // カメラ：見ているコマ（または盤面の中央）にゆっくり寄る
+        const focus = anim ? anim.pi : s.turn;
+        const [fx0, fy0] = cam.overview ? [0, BOARD_LEN / 2] : playerXY(focus, now);
+        const wantDist = cam.overview ? Math.max(cam.dist, 22) : cam.dist;
+        cam.tx += (fx0 - cam.tx) * 0.12;
+        cam.ty += (fy0 - cam.ty) * 0.12;
+        cam.cur = (cam.cur || wantDist) + (wantDist - (cam.cur || wantDist)) * 0.12;
+
+        const cp = Math.cos(cam.pitch);
+        const sp = Math.sin(cam.pitch);
+        const f = [Math.sin(cam.yaw) * cp, Math.cos(cam.yaw) * cp, -sp];
+        const C = [cam.tx - f[0] * cam.cur, cam.ty - f[1] * cam.cur, TILE_H - f[2] * cam.cur];
+        const rl = Math.hypot(f[0], f[1]);
+        const r = [f[1] / rl, -f[0] / rl, 0];
+        const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+        const F = H * 1.15;
+        const P = (x, y, z) => {
+          const dx = x - C[0];
+          const dy = y - C[1];
+          const dz = z - C[2];
+          const zc = dx * f[0] + dy * f[1] + dz * f[2];
+          if (zc < 0.4) return null;
+          return [W / 2 + ((dx * r[0] + dy * r[1] + dz * r[2]) * F) / zc, H / 2 - ((dx * u[0] + dy * u[1] + dz * u[2]) * F) / zc, zc];
+        };
+        const k = Math.max(0.2, sp); // 地面の円が楕円につぶれる割合
+
+        // 空と地面
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        if (dark.matches) {
+          bg.addColorStop(0, "#1b2340");
+          bg.addColorStop(1, "#1d3322");
+        } else {
+          bg.addColorStop(0, "#cfe8ff");
+          bg.addColorStop(1, "#e3f4d7");
+        }
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        const items = [];
+        const tileDepth = [];
+        const poly = (pts, fill, stroke) => {
+          ctx.beginPath();
+          pts.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+          ctx.closePath();
+          ctx.fillStyle = fill;
+          ctx.fill();
+          if (stroke) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        };
+
+        // マス（厚みのある箱）
+        BOARD.forEach((b, i) => {
+          const [x, y] = tileXY(i);
+          const c = P(x, y, TILE_H);
+          tileDepth[i] = c ? c[2] : 1e9;
+          if (!c) return;
+          items.push({
+            d: c[2],
+            draw() {
+              const h = 0.5;
+              const xy = [[x - h, y - h], [x + h, y - h], [x + h, y + h], [x - h, y + h]];
+              const bot = xy.map(([a, bb]) => P(a, bb, 0));
+              const top = xy.map(([a, bb]) => P(a, bb, TILE_H));
+              if (bot.some((q) => !q) || top.some((q) => !q)) return;
+              const col = TYPES[b.t].color;
+              const normals = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+              normals.forEach(([nx, ny], e) => {
+                const mx = (xy[e][0] + xy[(e + 1) % 4][0]) / 2;
+                const my2 = (xy[e][1] + xy[(e + 1) % 4][1]) / 2;
+                if ((C[0] - mx) * nx + (C[1] - my2) * ny <= 0) return;
+                poly([bot[e], bot[(e + 1) % 4], top[(e + 1) % 4], top[e]], shade(col, nx ? 0.62 : 0.76));
+              });
+              poly(top, col, shade(col, 0.8));
+              const fs = (0.27 * F) / c[2];
+              if (fs >= 7) {
+                ctx.font = `700 ${fs.toFixed(1)}px system-ui, sans-serif`;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillStyle = TYPES[b.t].light ? "#fff" : "#3a3a3a";
+                ctx.fillText(tileLabel(b), c[0], c[1]);
+              }
+            },
+          });
+          // 段階の始まりに立てる看板
+          if (b.first) {
+            const base = P(x - 0.5, y - 0.5, TILE_H);
+            const topP = P(x - 0.5, y - 0.5, 1.25);
+            if (base && topP)
+              items.push({
+                d: Math.min(base[2], c[2]) - 0.02,
+                draw() {
+                  ctx.strokeStyle = "#8a6a45";
+                  ctx.lineWidth = Math.max(1.5, (0.06 * F) / base[2]);
+                  ctx.beginPath();
+                  ctx.moveTo(base[0], base[1]);
+                  ctx.lineTo(topP[0], topP[1]);
+                  ctx.stroke();
+                  const fs = Math.max(9, (0.32 * F) / topP[2]);
+                  ctx.font = `800 ${fs.toFixed(1)}px system-ui, sans-serif`;
+                  const tw = ctx.measureText(STAGES[b.stage].name).width + fs;
+                  ctx.fillStyle = "#fffaf0";
+                  ctx.strokeStyle = "#8a6a45";
+                  ctx.lineWidth = 1.5;
+                  ctx.beginPath();
+                  if (ctx.roundRect) ctx.roundRect(topP[0] - tw / 2, topP[1] - fs * 1.4, tw, fs * 1.5, fs * 0.4);
+                  else ctx.rect(topP[0] - tw / 2, topP[1] - fs * 1.4, tw, fs * 1.5);
+                  ctx.fill();
+                  ctx.stroke();
+                  ctx.fillStyle = "#5a3d1e";
+                  ctx.textAlign = "center";
+                  ctx.textBaseline = "middle";
+                  ctx.fillText(STAGES[b.stage].name, topP[0], topP[1] - fs * 0.65);
+                },
+              });
+          }
+          // ゴールの旗
+          if (b.t === "Z") {
+            const base = P(x + 0.3, y + 0.3, TILE_H);
+            const topP = P(x + 0.3, y + 0.3, 1.7);
+            const tip = P(x + 0.3 + 0.6 * r[0], y + 0.3 + 0.6 * r[1], 1.45);
+            const low = P(x + 0.3, y + 0.3, 1.2);
+            if (base && topP && tip && low)
+              items.push({
+                d: Math.min(base[2], c[2]) - 0.02,
+                draw() {
+                  ctx.strokeStyle = "#666";
+                  ctx.lineWidth = 2;
+                  ctx.beginPath();
+                  ctx.moveTo(base[0], base[1]);
+                  ctx.lineTo(topP[0], topP[1]);
+                  ctx.stroke();
+                  poly([topP, tip, low], "#e5484d");
+                },
+              });
+          }
+        });
+
+        // 人（体は円すい台、頭は球。光が左上から当たっているように塗る）
+        const figure = (x, y, z, size, body, hair, depthCap, marker) => {
+          const pg = P(x, y, TILE_H);
+          const pb = P(x, y, TILE_H + z);
+          const pt = P(x, y, TILE_H + z + 0.42 * size);
+          const ph = P(x, y, TILE_H + z + 0.6 * size);
+          if (!pg || !pb || !pt || !ph) return;
+          items.push({
+            d: Math.min(pg[2], depthCap) - 0.05,
+            draw() {
+              const rb = (0.17 * size * F) / pb[2];
+              const rt = (0.11 * size * F) / pt[2];
+              const rh = (0.16 * size * F) / ph[2];
+              const rs = ((0.2 * size * F) / pg[2]) * (1 - z * 0.8);
+              ctx.fillStyle = "rgba(0,0,0,.25)";
+              ctx.beginPath();
+              ctx.ellipse(pg[0], pg[1], rs, rs * k, 0, 0, Math.PI * 2);
+              ctx.fill();
+              const g = ctx.createLinearGradient(pb[0] - rb, 0, pb[0] + rb, 0);
+              g.addColorStop(0, tint(body, 0.4));
+              g.addColorStop(0.45, body);
+              g.addColorStop(1, shade(body, 0.5));
+              ctx.beginPath();
+              ctx.moveTo(pt[0] - rt, pt[1]);
+              ctx.lineTo(pb[0] - rb, pb[1]);
+              ctx.ellipse(pb[0], pb[1], rb, rb * k, 0, Math.PI, 0, true);
+              ctx.lineTo(pt[0] + rt, pt[1]);
+              ctx.closePath();
+              ctx.fillStyle = g;
+              ctx.fill();
+              ctx.fillStyle = tint(body, 0.15);
+              ctx.beginPath();
+              ctx.ellipse(pt[0], pt[1], rt, rt * k, 0, 0, Math.PI * 2);
+              ctx.fill();
+              const hg = ctx.createRadialGradient(ph[0] - rh * 0.35, ph[1] - rh * 0.4, rh * 0.1, ph[0], ph[1], rh);
+              hg.addColorStop(0, "#ffeedd");
+              hg.addColorStop(1, "#d39a6e");
+              ctx.fillStyle = hg;
+              ctx.beginPath();
+              ctx.arc(ph[0], ph[1], rh, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = hair;
+              ctx.beginPath();
+              ctx.arc(ph[0], ph[1], rh * 1.04, Math.PI * 1.05, Math.PI * 1.95);
+              ctx.quadraticCurveTo(ph[0], ph[1] - rh * 0.25, ph[0] - rh * 1.03, ph[1] - rh * 0.16);
+              ctx.fill();
+              if (marker) {
+                const bob = reduce ? 0 : Math.sin(now / 220) * 3;
+                const my2 = ph[1] - rh - 8 + bob;
+                ctx.fillStyle = body;
+                ctx.strokeStyle = "#fff";
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(ph[0] - 6, my2 - 9);
+                ctx.lineTo(ph[0] + 6, my2 - 9);
+                ctx.lineTo(ph[0], my2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+              }
+            },
+          });
+        };
+
+        s.players.forEach((p, pi) => {
+          const [x, y, z] = playerXY(pi, now);
+          const st = stageOf(p);
+          const cap = anim && anim.pi === pi ? Math.min(tileDepth[p.pos] ?? 1e9, tileDepth[Math.max(0, p.pos - 1)] ?? 1e9) : tileDepth[p.pos] ?? 1e9;
+          const hair = st === 6 ? "#c9c9c9" : "#3b2a20";
+          figure(x, y, z, STAGES[st].size * 0.9, p.color, hair, cap, pi === s.turn && !s.done && !p.done);
+          if (p.spouse) figure(x + 0.13, y + 0.1, z, 0.78, lightHex(p.color, 0.5), hair, cap, false);
+          p.kids.forEach((age, ki) => {
+            figure(x - 0.14 + ki * 0.09, y + 0.16, z, Math.min(0.6, 0.38 + age * 0.08), p.color, "#3b2a20", cap, false);
+          });
+        });
+
+        items.sort((a, b) => b.d - a.d).forEach((it) => it.draw());
+      }
+      requestAnimationFrame(frame);
+
+      // ---- 画面の文字の部分 ----
       const log = (msg) => {
         s.log.unshift(msg);
-        s.log.length = Math.min(s.log.length, 6);
+        s.log.length = Math.min(s.log.length, 8);
       };
+      const who = (p) => `<b style="color:${p.color}">${esc(p.name)}</b>`;
 
-      function drawBoard() {
-        boardEl.querySelectorAll(".sg-cell").forEach((cell) => {
-          const i = +cell.dataset.i;
-          const owner = s.owners[i];
-          cell.classList.toggle("sg-dest", i === s.dest);
-          cell.style.boxShadow = owner !== undefined ? `inset 0 -4px 0 ${s.players[owner].color}` : "";
-          cell.querySelector(".sg-tokens").innerHTML = s.players
-            .map((p, pi) => (p.pos === i ? person(p.color, pi === moving ? "sg-hop" : "") : ""))
-            .join("");
-        });
+      function drawUI() {
         el.querySelector("#sg-players").innerHTML = s.players
           .map((p, i) => {
-            const n = Object.values(s.owners).filter((o) => o === i).length;
-            return `<div class="card sg-player${i === s.turn && !s.done ? " active" : ""}">${person(p.color)}
-              <b>${esc(p.name)}</b><span class="${p.money < 0 ? "sg-debt" : ""}">${yen(p.money)}</span>
-              <span class="muted small">物件 ${n}・年収 ${yen(p.salary)}</span></div>`;
+            const love = p.spouse
+              ? `<div class="sg-love married">${heart}${esc(p.spouse)} と結婚</div>`
+              : p.partners
+                  .map(
+                    (x) =>
+                      `<div class="sg-love">${heart}<span>${esc(x.name)}</span><i><u style="width:${x.love}%"></u></i><b>${x.love}%</b></div>`,
+                  )
+                  .join("");
+            const kids = p.kids.length
+              ? `<div class="muted small">子ども ${p.kids.length} 人（働いている ${p.kids.filter((a) => a >= 3).length} 人）</div>`
+              : "";
+            const cards = p.cards.length ? `<div class="sg-cards">${p.cards.map((c) => `<span>${CARDS[c].name}</span>`).join("")}</div>` : "";
+            return `<div class="card sg-player${i === s.turn && !s.done ? " active" : ""}">
+              <div class="sg-player-head">${person(p.color)}<b>${esc(p.name)}</b><span class="${p.money < 0 ? "sg-debt" : ""}">${yen(p.money)}</span></div>
+              <div class="muted small">${esc(stageLabel(p))}${p.job ? `・給料 ${yen(p.salary)}` : ""}</div>
+              ${love}${kids}${cards}</div>`;
           })
           .join("");
         el.querySelector("#sg-log").innerHTML = s.log.map((m, i) => `<div class="${i ? "muted small" : ""}">${esc(m)}</div>`).join("");
       }
 
-      function head() {
-        const d = BOARD[s.dest];
-        return `<div class="muted small">${Math.floor(s.month / 12) + 1} 年目 ${calMonth(s)} 月（全 ${s.years} 年）</div>
-          <div class="sg-dest-label">目的地：<b>${esc(d.name)}</b></div>`;
-      }
-
-      function setCenter(html) {
-        center.innerHTML = head() + html;
+      function setPanel(html) {
+        const p = s.players[s.turn];
+        panel.innerHTML = `<div class="sg-head">${person(p.color)}<b>${esc(p.name)}</b><span class="muted small">${esc(STAGES[stageOf(p)].name)}・${esc(stageLabel(p))}</span></div>${html}`;
       }
 
       // ボタンを出して、押されたものの値を返す
       function choose(text, buttons) {
-        setCenter(`<div class="sg-msg">${text}</div><div class="sg-actions">${buttons
+        setPanel(`<div class="sg-msg">${text}</div><div class="sg-actions">${buttons
           .map(
             ([v, l, primary, disabled]) =>
               `<button class="btn small${primary ? " primary" : ""}" data-v="${v}"${disabled ? " disabled" : ""}>${l}</button>`,
           )
           .join("")}</div>`);
         return new Promise((res) => {
-          center.querySelector(".sg-actions").addEventListener("click", (e) => {
+          panel.querySelector(".sg-actions").addEventListener("click", (e) => {
             const b = e.target.closest("button");
             if (b && !b.disabled) res(b.dataset.v);
           });
         });
       }
 
-      // サイコロを count 個振って、合計の目を返す
+      async function say(html, ms) {
+        setPanel(`<div class="sg-msg">${html}</div>`);
+        drawUI();
+        await sleep(ms);
+      }
+
+      // お相手を選ぶ（人は選ぶ、CPU は愛情のいちばん高い人）。戻るなら null
+      async function choosePartner(p, text) {
+        if (p.cpu) return p.partners.reduce((a, b) => (b.love > a.love ? b : a));
+        const v = await choose(text, [...p.partners.map((x, i) => [String(i), `${esc(x.name)}（${x.love}%）`]), ["back", "戻る"]]);
+        if (!alive()) throw STOP;
+        return v === "back" ? null : p.partners[+v];
+      }
+
       async function roll(count) {
         let ns = [];
         for (let k = 0; k < 6; k++) {
           ns = Array.from({ length: count }, () => rand(6) + 1);
-          setCenter(`<div class="sg-msg"><div class="sg-dice">${ns.map(die).join("")}</div></div>`);
+          setPanel(`<div class="sg-msg"><div class="sg-dice">${ns.map(die).join("")}</div></div>`);
           await sleep(80);
         }
         const n = ns.reduce((a, b) => a + b, 0);
-        setCenter(`<div class="sg-msg"><div class="sg-dice">${ns.map(die).join("")}</div><div><b>${n}</b> マス進む</div></div>`);
-        await sleep(400);
+        setPanel(`<div class="sg-msg"><div class="sg-dice">${ns.map(die).join("")}</div><div><b>${n}</b> マス進む</div></div>`);
+        await sleep(450);
         return n;
       }
 
-      // 番が来たら、何をするかを選ぶ。進むマスの数を返す（0 なら進まない）
-      async function act(pi) {
-        const p = s.players[pi];
-        const sc = scale(s);
-        const fare = Math.round(100 * sc);
-        const pay = Math.round(150 * sc);
-        const dist = (s.dest - p.pos + N) % N;
-        const who = `<b style="color:${p.color}">${esc(p.name)}</b>`;
-        let a;
-        let walk = 0;
-        if (p.cpu) {
-          if (dist >= 1 && dist <= 3) {
-            a = "walk";
-            walk = dist;
-          } else if (p.money < 0) a = "work";
-          else if (dist >= 8 && p.money >= fare + 300) a = "express";
-          else a = "roll";
-          setCenter(`<div class="sg-msg">${who} の番</div>`);
-          await sleep(600);
+      function loveUp(p, x, add) {
+        x.love = Math.min(100, x.love + add);
+        return x.love;
+      }
+
+      async function date(p, x, cost) {
+        const add = 10 + rand(16);
+        p.money -= cost;
+        const v = loveUp(p, x, add);
+        const spot = pick(SPOTS);
+        log(`${p.name}：${x.name}と${spot}でデート。愛情 +${add}%（${v}%）${cost ? ` -${yen(cost)}` : ""}`);
+        await say(`${who(p)} は ${esc(x.name)} と<b>${esc(spot)}</b>でデート<br>${heart} 愛情 +${add}% → <b>${v}%</b>`, 1300);
+      }
+
+      async function propose(p, x, ts) {
+        const chance = Math.min(95, x.love + ts.ring);
+        ts.proposed = true;
+        await say(`${who(p)} が ${esc(x.name)} にプロポーズ！<div class="muted small">成功する確率 ${chance}%</div>`, 1300);
+        if (rand(100) < chance) {
+          p.spouse = x.name;
+          p.partners = [];
+          p.money += 100;
+          log(`${p.name}：${x.name}にプロポーズして成功！結婚した（ご祝儀 +${yen(100)}）`);
+          await say(`<b>プロポーズ成功！</b>${esc(x.name)} と結婚しました<br>ご祝儀 +${yen(100)}`, 1500);
         } else {
-          for (;;) {
-            a = await choose(`${who} の番<div class="muted small">目的地まで あと ${dist} マス</div>`, [
-              ["roll", "サイコロ", true],
-              ["express", `急行 -${yen(fare)}`, false, p.money < fare],
-              ["walk", "歩く"],
-              ["work", `バイト +${yen(pay)}`],
-            ]);
-            if (a !== "walk") break;
-            const w = await choose(`${who} は何マス歩く？`, [["1", "1 マス"], ["2", "2 マス"], ["3", "3 マス"], ["back", "戻る"]]);
-            if (w !== "back") {
-              walk = +w;
-              break;
-            }
+          x.love = Math.max(0, x.love - 20);
+          const gone = x.love === 0;
+          if (gone) p.partners = p.partners.filter((y) => y !== x);
+          log(`${p.name}：${x.name}へのプロポーズは失敗…${gone ? `${x.name}は去っていった` : `愛情 -20%（${x.love}%）`}`);
+          await say(`<b>ざんねん…</b>${esc(x.name)} にことわられた<br>${gone ? "お別れすることに" : `愛情 -20% → ${x.love}%`}`, 1500);
+        }
+      }
+
+      // カードを使う。進むマスの数を返す（ぴったり券のとき）。使わなかったら -1
+      async function useCard(p, key, ts) {
+        let steps = 0;
+        if (key === "exact") {
+          if (p.cpu) steps = 6;
+          else {
+            const v = await choose(`<b>ぴったり券</b>：何マス進む？`, [...[1, 2, 3, 4, 5, 6].map((n) => [String(n), `${n} マス`]), ["back", "戻る"]]);
+            if (!alive()) throw STOP;
+            if (v === "back") return -1;
+            steps = +v;
           }
         }
-        if (!alive()) throw STOP;
-        if (a === "express") {
-          p.money -= fare;
-          log(`${p.name}：急行に乗った（-${yen(fare)}）`);
-          drawBoard();
-          return roll(2);
+        let target = null;
+        if (key === "date") {
+          target = await choosePartner(p, `<b>デート券</b>：だれとデートする？`);
+          if (!target) return -1;
         }
-        if (a === "walk") {
-          log(`${p.name}：${walk} マス歩いた`);
-          setCenter(`<div class="sg-msg">${who} は <b>${walk}</b> マス歩く</div>`);
-          await sleep(400);
-          return walk;
+        p.cards.splice(p.cards.indexOf(key), 1);
+        ts.card = true;
+        const name = CARDS[key].name;
+        if (key === "express") {
+          ts.express = true;
+          log(`${p.name}：${name}を使った（サイコロ 2 個）`);
+          await say(`${who(p)} は <b>${name}</b> を使った<br>このターンはサイコロ 2 個`, 900);
+        } else if (key === "exact") {
+          log(`${p.name}：${name}で ${steps} マス進む`);
+          await say(`${who(p)} は <b>${name}</b> で ${steps} マス進む`, 800);
+        } else if (key === "date" && target) {
+          const v = loveUp(p, target, 25);
+          log(`${p.name}：${name}で${target.name}とデート。愛情 +25%（${v}%）`);
+          await say(`${who(p)} は <b>${name}</b> で ${esc(target.name)} とデート<br>${heart} 愛情 +25% → <b>${v}%</b>`, 1200);
+        } else if (key === "ring") {
+          ts.ring = 30;
+          log(`${p.name}：${name}を用意した（プロポーズ成功率 +30%）`);
+          await say(`${who(p)} は <b>${name}</b> を用意した<br>このターンのプロポーズ成功率 +30%`, 1000);
+        } else if (key === "bonus") {
+          const v = income(p);
+          p.money += v;
+          log(`${p.name}：${name}で +${yen(v)}`);
+          await say(`${who(p)} は <b>${name}</b> を使った<br>+${yen(v)}`, 1000);
+        } else if (key === "guard") {
+          p.guard = true;
+          log(`${p.name}：${name}を持った`);
+          await say(`${who(p)} は <b>${name}</b> を身につけた<br>次の「ピンチ」を 1 回ふせぐ`, 1000);
         }
-        if (a === "work") {
-          p.money += pay;
-          log(`${p.name}：アルバイトで働いた。+${yen(pay)}`);
-          setCenter(`<div class="sg-msg">${who} はアルバイト<br><b>+${yen(pay)}</b></div>`);
-          drawBoard();
-          await sleep(900);
-          return 0;
+        return steps;
+      }
+
+      // 番が来たら、何をするかを選ぶ。進むマスの数を返す（0 なら進まない）
+      async function act(pi, ts) {
+        const p = s.players[pi];
+        const st = stageOf(p);
+        const pay = p.job ? Math.round(p.salary / 4) : st >= 4 ? 15 : 8;
+        const dcost = p.job ? 10 : 1;
+
+        if (p.cpu) {
+          await say(`${who(p)} の番`, 600);
+          const best = p.partners.length ? p.partners.reduce((a, b) => (b.love > a.love ? b : a)) : null;
+          if (p.cards.length && rand(10) < 6) {
+            const key = p.cards.find(
+              (c) => cardUsable(p, c, ts) && (c !== "ring" || (best && best.love >= 40)),
+            );
+            if (key) {
+              const n = await useCard(p, key, ts);
+              if (n > 0) return n;
+            }
+          }
+          if (canPropose(p) && best && best.love + ts.ring >= 60) await propose(p, best, ts);
+          if (!p.rested && canDate(p) && rand(10) < 3) {
+            await date(p, p.partners.reduce((a, b) => (b.love < a.love ? b : a)), dcost);
+            return 0;
+          }
+          if (!p.rested && st >= 3 && p.money < 0) {
+            p.money += pay;
+            log(`${p.name}：アルバイトで働いた。+${yen(pay)}`);
+            await say(`${who(p)} はアルバイト<br><b>+${yen(pay)}</b>`, 900);
+            return 0;
+          }
+          return roll(ts.express ? 2 : 1);
         }
-        return roll(1);
+
+        for (;;) {
+          drawUI();
+          const buttons = [
+            ["roll", ts.express ? "サイコロ ×2" : "サイコロ", true],
+            ["walk", "歩く（1〜3）"],
+          ];
+          if (st >= 3) buttons.push(["work", `バイト +${yen(pay)}`, false, p.rested]);
+          if (canDate(p)) buttons.push(["date", `デート${dcost ? ` -${yen(dcost)}` : ""}`, false, p.rested]);
+          if (canPropose(p)) buttons.push(["propose", "プロポーズ", false, ts.proposed]);
+          if (p.cards.length) buttons.push(["card", `カード（${p.cards.length}）`, false, ts.card]);
+          const notes = [];
+          if (p.rested) notes.push("進まない行動（バイト・デート）は 2 回続けてできません");
+          if (ts.ring) notes.push("指輪を用意しています（成功率 +30%）");
+          const a = await choose(
+            `${who(p)} の番${notes.length ? `<div class="muted small">${notes.join("<br>")}</div>` : ""}`,
+            buttons,
+          );
+          if (!alive()) throw STOP;
+          if (a === "roll") return roll(ts.express ? 2 : 1);
+          if (a === "walk") {
+            const w = await choose(`${who(p)} は何マス歩く？`, [["1", "1 マス"], ["2", "2 マス"], ["3", "3 マス"], ["back", "戻る"]]);
+            if (w === "back") continue;
+            log(`${p.name}：${w} マス歩いた`);
+            await say(`${who(p)} は <b>${w}</b> マス歩く`, 400);
+            return +w;
+          }
+          if (a === "work") {
+            p.money += pay;
+            log(`${p.name}：アルバイトで働いた。+${yen(pay)}`);
+            await say(`${who(p)} はアルバイト<br><b>+${yen(pay)}</b>`, 900);
+            return 0;
+          }
+          if (a === "date") {
+            const x = await choosePartner(p, `だれとデートする？<div class="muted small">愛情が 10〜25% 上がります</div>`);
+            if (!x) continue;
+            await date(p, x, dcost);
+            return 0;
+          }
+          if (a === "propose") {
+            const x = await choosePartner(p, `だれにプロポーズする？<div class="muted small">愛情の % が成功する確率です${ts.ring ? "（指輪で +30%）" : ""}</div>`);
+            if (!x) continue;
+            await propose(p, x, ts);
+            continue;
+          }
+          if (a === "card") {
+            const v = await choose(
+              `どのカードを使う？<div class="muted small">${p.cards.map((c) => `${CARDS[c].name}：${CARDS[c].text}`).join("<br>")}</div>`,
+              [...p.cards.map((c, i) => [String(i), CARDS[c].name, false, !cardUsable(p, c, ts)]), ["back", "戻る"]],
+            );
+            if (v === "back") continue;
+            const n = await useCard(p, p.cards[+v], ts);
+            if (n > 0) return n;
+          }
+        }
+      }
+
+      function payday(p) {
+        const v = income(p);
+        p.money += v;
+        log(`${p.name}：${p.job ? "給料日" : "お小遣い"} +${yen(v)}`);
       }
 
       async function move(pi, steps) {
         const p = s.players[pi];
-        moving = pi;
-        for (let k = 0; k < steps; k++) {
-          p.pos = (p.pos + 1) % N;
-          drawBoard();
-          await sleep(220);
-          if (p.pos === s.dest) {
-            const bonus = Math.round(1000 * scale(s));
-            p.money += bonus;
-            log(`${p.name} が目的地の${BOARD[s.dest].name}にいちばんに到着！ボーナス ${yen(bonus)}`);
-            s.dest = newDest(s.dest);
-            drawBoard();
-            setCenter(`<div class="sg-msg">目的地に到着！<br>ボーナス <b>${yen(bonus)}</b></div>`);
-            await sleep(1100);
+        for (let k = 0; k < steps && p.pos < N - 1; k++) {
+          const from = tileXY(p.pos);
+          p.pos++;
+          anim = { pi, from, to: tileXY(p.pos), t0: performance.now(), dur: 260 };
+          await sleep(290);
+          anim = null;
+          const last = k === steps - 1;
+          if (!last && BOARD[p.pos].t === "P") payday(p);
+          if (!last && isStop(p, p.pos)) {
+            await say(`${who(p)} は<b>${esc(tileLabel(BOARD[p.pos]))}</b>のマスで止まる`, 700);
+            break;
           }
         }
-        moving = -1;
-        drawBoard();
+        drawUI();
       }
 
       async function land(pi) {
         const p = s.players[pi];
-        const c = BOARD[p.pos];
-        const sc = scale(s);
-        if (c.type === "plus") {
-          const v = Math.round((100 + rand(5) * 50) * sc);
+        const b = BOARD[p.pos];
+        const st = b.stage;
+        const adult = st >= 4 ? 1 : 0;
+        const amount = () => STAGES[st].base * (1 + rand(4));
+        if (b.t === "P") {
+          payday(p);
+          await say(`${p.job ? "給料日" : "お小遣い"}<br><b>+${yen(income(p))}</b>`, 900);
+        } else if (b.t === "+") {
+          const v = amount();
           p.money += v;
-          log(`${p.name}：${pick(PLUS)}。+${yen(v)}`);
-        } else if (c.type === "minus") {
-          const v = Math.round((100 + rand(5) * 50) * sc);
-          p.money -= v;
-          log(`${p.name}：${pick(MINUS)}。-${yen(v)}`);
-        } else if (c.type === "event") {
-          const ev = pick(EVENTS);
-          if (ev.money) p.money += Math.round(ev.money * sc);
-          if (ev.salary) p.salary += ev.salary;
-          log(`${p.name}：${ev.text}${ev.money ? `（${ev.money > 0 ? "+" : ""}${yen(Math.round(ev.money * sc))}）` : ""}`);
-          if (ev.again) {
-            drawBoard();
-            return "again";
+          log(`${p.name}：${pick(PLUS[adult])}。+${yen(v)}`);
+        } else if (b.t === "-") {
+          if (p.guard) {
+            p.guard = false;
+            log(`${p.name}：お守りがピンチをふせいだ`);
+          } else {
+            const v = amount();
+            p.money -= v;
+            log(`${p.name}：${pick(MINUS[adult])}。-${yen(v)}`);
           }
-        } else {
-          const owner = s.owners[p.pos];
-          if (owner === pi) log(`${p.name}：自分の${c.prop}を見回った（${c.name}）`);
-          else if (owner !== undefined) log(`${p.name}：${c.name}に到着。${c.prop}は${s.players[owner].name}のもの`);
-          else if (p.money < c.price) log(`${p.name}：${c.name}の${c.prop}（${yen(c.price)}）を買うお金が足りない`);
+        } else if (b.t === "E") {
+          const [text, money, raise] = pick(EVENTS[st]);
+          const m = text === "退職金が出た" && !p.job ? 0 : money;
+          p.money += m;
+          const up = raise && p.job ? raise : 0;
+          p.salary += up;
+          log(`${p.name}：${text}${m ? `（${m > 0 ? "+" : ""}${yen(m)}）` : ""}${up ? `。給料 +${yen(up)}` : ""}`);
+        } else if (b.t === "M") {
+          if (p.spouse) log(`${p.name}：新しい友だちができた`);
+          else if (p.partners.length >= 3) log(`${p.name}：すてきな出会いがあったが、気になる人はもう 3 人いる`);
           else {
-            const text = `${esc(c.name)}の<b>${esc(c.prop)}</b><br>${yen(c.price)}・毎年 ${yen((c.price * c.rate) / 100)} の収入`;
-            const buy = p.cpu
-              ? p.money - c.price >= 300
-              : (await choose(`${text}<br>買いますか？`, [["yes", "買う", true], ["no", "見送る"]])) === "yes";
-            if (!alive()) throw STOP;
-            if (buy) {
-              p.money -= c.price;
-              s.owners[p.pos] = pi;
-              log(`${p.name}：${c.name}の${c.prop}を ${yen(c.price)} で買った`);
-            } else log(`${p.name}：${c.name}の${c.prop}は見送った`);
+            const used = p.partners.map((x) => x.name);
+            const name = pick(NAMES.filter((n) => !used.includes(n)));
+            const love = 10 + rand(21);
+            p.partners.push({ name, love });
+            log(`${p.name}：${name}と出会った（愛情 ${love}%）`);
+            await say(`${heart} <b>${esc(name)}</b> と出会った！<br>愛情 ${love}%`, 1200);
           }
+        } else if (b.t === "D") {
+          if (p.spouse) log(`${p.name}：${p.spouse}と夫婦でデート。きずなが深まった`);
+          else if (!p.partners.length) log(`${p.name}：ひとりで映画を見た`);
+          else {
+            const x = await choosePartner(p, `デートのマス！だれとデートする？<div class="muted small">お金はかかりません</div>`);
+            if (x) await date(p, x, 0);
+          }
+        } else if (b.t === "C") {
+          if (p.cards.length >= MAX_CARDS) log(`${p.name}：カードがいっぱいで受け取れなかった`);
+          else {
+            const c = pick(CARD_KEYS);
+            p.cards.push(c);
+            log(`${p.name}：カード「${CARDS[c].name}」を手に入れた`);
+            await say(`カード <b>${CARDS[c].name}</b> を手に入れた<div class="muted small">${CARDS[c].text}</div>`, 1100);
+          }
+        } else if (b.t === "B") {
+          if (p.spouse && p.kids.length < 4) {
+            const twins = rand(6) === 0 && p.kids.length < 3;
+            p.kids.push(0);
+            if (twins) p.kids.push(0);
+            p.money += 30;
+            log(`${p.name}：${twins ? "ふたご" : "赤ちゃん"}が生まれた！お祝い +${yen(30)}`);
+            await say(`<b>${twins ? "ふたごの赤ちゃん" : "赤ちゃん"}が生まれた！</b><br>お祝い +${yen(30)}`, 1300);
+          } else if (p.spouse) log(`${p.name}：子どもたちとにぎやかに過ごした`);
+          else {
+            p.money -= 10;
+            log(`${p.name}：親戚に赤ちゃんが生まれた。お祝いを包んだ -${yen(10)}`);
+          }
+        } else if (b.t === "R") {
+          let v;
+          if (p.cpu) {
+            v = rand(2) ? "univ" : "job";
+            await say(`${who(p)} は進路を考えている…`, 800);
+          } else
+            v = await choose(`高校卒業！進路を選ぼう<div class="muted small">大学：学費 ${yen(TUITION)} がかかるが、卒業すると給料の高い仕事に就ける<br>就職：すぐに給料がもらえる</div>`, [
+              ["univ", `大学に進学 -${yen(TUITION)}`, true],
+              ["job", "就職する"],
+            ]);
+          if (!alive()) throw STOP;
+          p.route = v;
+          if (v === "univ") {
+            p.money -= TUITION;
+            log(`${p.name}：大学に進学した（学費 -${yen(TUITION)}）`);
+            await say(`${who(p)} は<b>大学に進学</b>`, 1000);
+          } else {
+            const [job, salary] = pick(HS_JOBS);
+            p.job = job;
+            p.salary = salary;
+            log(`${p.name}：${job}として就職した（給料 ${yen(salary)}）`);
+            await say(`${who(p)} は<b>${esc(job)}</b>として就職<br>給料 ${yen(salary)}`, 1200);
+          }
+        } else if (b.t === "G") {
+          if (p.route === "univ" && !p.job) {
+            const [job, salary] = pick(UNIV_JOBS);
+            p.job = job;
+            p.salary = salary;
+            log(`${p.name}：大学を卒業して${job}になった（給料 ${yen(salary)}）`);
+            await say(`大学を卒業！<br>${who(p)} は<b>${esc(job)}</b>に（給料 ${yen(salary)}）`, 1300);
+          } else if (p.job) {
+            p.salary += 20;
+            log(`${p.name}：仕事に慣れてきた。給料 +${yen(20)}`);
+          }
+        } else if (b.t === "Z") {
+          p.done = ++s.finished;
+          const bonus = GOAL_BONUS[p.done - 1] || 0;
+          p.money += bonus;
+          log(`${p.name}：${p.done} 位でゴール！ボーナス +${yen(bonus)}`);
+          await say(`${who(p)} が <b>${p.done} 位</b>でゴール！<br>ボーナス +${yen(bonus)}`, 1400);
         }
-        drawBoard();
-        return "";
+        drawUI();
       }
 
-      function settle() {
-        const lines = s.players.map((p, i) => {
-          const income = Object.entries(s.owners).reduce(
-            (sum, [c, o]) => (o === i ? sum + Math.round((BOARD[+c].price * BOARD[+c].rate) / 100) : sum),
-            0,
-          );
-          p.money += income + p.salary;
-          return `${p.name} +${yen(income + p.salary)}`;
-        });
-        log(`3 月の決算：${lines.join("・")}`);
+      // 子どもの成長と仕送り（自分の番のはじめに）
+      async function growKids(p) {
+        if (!p.kids.length) return;
+        p.kids = p.kids.map((a) => a + 1);
+        const working = p.kids.filter((a) => a >= 3).length;
+        const fresh = p.kids.filter((a) => a === 3).length;
+        if (fresh) log(`${p.name}：子どもが${fresh > 1 ? ` ${fresh} 人` : ""}就職した！これから仕送りが届く`);
+        if (working) {
+          const v = working * SENDING;
+          p.money += v;
+          log(`${p.name}：子どもから仕送り +${yen(v)}`);
+          await say(`${fresh ? "子どもが就職した！<br>" : ""}子どもから仕送り <b>+${yen(v)}</b>`, 1000);
+        }
       }
 
       function result() {
         clear();
-        const order = s.players.map((p, i) => ({ p, a: assets(s, i) })).sort((x, y) => y.a - x.a);
-        setCenter(`<div class="sg-msg"><b>ゲーム終了！</b><ol class="sg-rank">${order
-          .map(({ p, a }) => `<li>${person(p.color)}${esc(p.name)}<span>${yen(a)}</span></li>`)
-          .join("")}</ol></div><div class="sg-actions"><button class="btn small primary" id="sg-again">もう一度遊ぶ</button></div>`);
-        center.querySelector(".muted").textContent = `${s.years} 年間おつかれさまでした`;
-        center.querySelector("#sg-again").addEventListener("click", setup);
-        drawBoard();
+        const order = [...s.players].sort((x, y) => y.money - x.money);
+        panel.innerHTML = `<div class="sg-msg"><b>ゲーム終了！おつかれさまでした</b><ol class="sg-rank">${order
+          .map(
+            (p) =>
+              `<li>${person(p.color)}<span class="sg-rank-name">${esc(p.name)}<small class="muted">${esc(p.job || "")}${p.spouse ? `・${esc(p.spouse)}と結婚` : ""}${p.kids.length ? `・子ども ${p.kids.length} 人` : ""}</small></span><span>${yen(p.money)}</span></li>`,
+          )
+          .join("")}</ol></div><div class="sg-actions"><button class="btn small primary" id="sg-again">もう一度遊ぶ</button></div>`;
+        panel.querySelector("#sg-again").addEventListener("click", setup);
+        drawUI();
       }
 
       async function loop() {
         try {
           while (!s.done) {
-            drawBoard();
             const pi = s.turn;
             const p = s.players[pi];
-            let again = true;
-            while (again) {
-              const n = await act(pi);
+            if (!p.done) {
+              drawUI();
+              await growKids(p);
+              const ts = { card: false, proposed: false, express: false, ring: 0 };
+              const n = await act(pi, ts);
+              p.rested = n === 0;
               if (n > 0) {
                 await move(pi, n);
-                again = (await land(pi)) === "again";
-              } else again = false;
-              await sleep(p.cpu ? 900 : 500);
+                await land(pi);
+              }
+              drawUI();
+              await sleep(p.cpu ? 800 : 400);
             }
-            s.turn++;
-            if (s.turn >= s.players.length) {
-              s.turn = 0;
-              if (calMonth(s) === 3) settle();
-              s.month++;
-              if (s.month >= s.years * 12) s.done = true;
-            }
+            if (s.players.every((x) => x.done)) s.done = true;
+            else s.turn = (s.turn + 1) % s.players.length;
             save(s);
           }
           result();
@@ -443,7 +973,7 @@ export default {
       }
 
       save(s);
-      drawBoard();
+      drawUI();
       loop();
     }
   },
