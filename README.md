@@ -171,7 +171,7 @@ scripts/issue-worker/uninstall.sh   # 止める
 
 ## メインタブ（機能のカード）
 
-メインタブには「hope」の下に機能のカードが並び、押すとその機能の画面（`#/main/<id>`）が開きます。
+メインタブにはヘッダー「みんなでアプリ開発」の下に機能のカードが並び、押すとその機能の画面（`#/main/<id>`）が開きます。
 
 - `public/js/views/main.js` と `public/js/features/` は、**みんなの提案で自由に作り替えてよい場所**です（Issue を拾う仕組みの Claude も変えてよい）。
 - 機能を足すときは、`public/js/features/` にファイルを 1 つ作り（`news.js` が見本）、`public/js/features/index.js` の `FEATURES` に並べます。
