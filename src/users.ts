@@ -150,6 +150,7 @@ me.delete("/", async (c) => {
     c.env.DB.prepare("UPDATE proposals SET user_id = NULL WHERE user_id = ? AND status != 'open'").bind(user.id),
     c.env.DB.prepare("DELETE FROM proposals WHERE user_id = ?").bind(user.id),
     c.env.DB.prepare("DELETE FROM push_tokens WHERE user_id = ?").bind(user.id),
+    c.env.DB.prepare("DELETE FROM comment_likes WHERE user_id = ?").bind(user.id),
     // パスキー・セッション・いいね・コメント・ブロックは外部キーで一緒に消える
     c.env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
   ]);

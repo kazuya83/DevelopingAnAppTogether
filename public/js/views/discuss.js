@@ -168,6 +168,7 @@ export async function discussDetail(el, id) {
                   ${me ? `<button class="icon-btn small comment-menu" aria-label="メニュー">${icon("more")}</button>` : ""}
                 </div>
                 <div class="body">${linkify(esc(cm.body))}</div>
+                <button class="comment-like ${cm.liked ? "liked" : ""}" aria-label="コメントにいいね" aria-pressed="${cm.liked ? "true" : "false"}">${icon("heart", { size: 15, filled: !!cm.liked })}<span>${cm.like_count || ""}</span></button>
               </div>
             </div>`,
                 )
@@ -258,6 +259,34 @@ export async function discussDetail(el, id) {
       await block(p.user_id, p.display_name, () => go("#/discuss"));
     }
   });
+
+  // コメントへのいいね：押したらすぐ見た目を変え、サーバの答えで合わせる
+  el.querySelectorAll(".comment-like").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      if (!requireLogin() || btn.dataset.busy) return;
+      const cid = btn.closest(".comment").dataset.id;
+      const was = btn.classList.contains("liked");
+      const span = btn.querySelector("span");
+      const before = Number(span.textContent || 0);
+      const paint = (liked, count) => {
+        btn.classList.toggle("liked", liked);
+        btn.setAttribute("aria-pressed", liked ? "true" : "false");
+        btn.querySelector("svg").classList.toggle("filled", liked);
+        span.textContent = count ? String(count) : "";
+      };
+      paint(!was, before + (was ? -1 : 1));
+      btn.dataset.busy = "1";
+      try {
+        const r = was ? await api.del(`/comments/${cid}/like`) : await api.post(`/comments/${cid}/like`);
+        paint(r.liked, r.like_count);
+      } catch (err) {
+        paint(was, before);
+        toast(err.message);
+      } finally {
+        delete btn.dataset.busy;
+      }
+    }),
+  );
 
   el.querySelectorAll(".comment-menu").forEach((btn) =>
     btn.addEventListener("click", async () => {

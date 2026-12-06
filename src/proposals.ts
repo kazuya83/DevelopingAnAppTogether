@@ -82,12 +82,14 @@ proposals.get("/:id", async (c) => {
     .first<Record<string, unknown>>();
   if (!proposal) fail(404, "提案が見つかりません");
   const { results: comments } = await c.env.DB.prepare(
-    `SELECT cm.id, cm.body, cm.created_at, cm.user_id, u.username, u.display_name, u.avatar_updated_at
+    `SELECT cm.id, cm.body, cm.created_at, cm.user_id, u.username, u.display_name, u.avatar_updated_at,
+            (SELECT COUNT(*) FROM comment_likes WHERE comment_id = cm.id) AS like_count,
+            EXISTS (SELECT 1 FROM comment_likes WHERE comment_id = cm.id AND user_id = ?) AS liked
        FROM comments cm LEFT JOIN users u ON u.id = cm.user_id
       WHERE cm.proposal_id = ? AND ${NOT_BLOCKED("cm.user_id")}
       ORDER BY cm.created_at`,
   )
-    .bind(id, viewer)
+    .bind(viewer, id, viewer)
     .all();
   const blocked = viewer
     ? !!(await c.env.DB.prepare("SELECT 1 FROM blocks WHERE blocker_id = ? AND blocked_id = ?")
@@ -179,6 +181,35 @@ proposals.post("/:id/comments", async (c) => {
 });
 
 export const comments = new Hono<AppEnv>();
+
+/** コメントへのいいね（Issue #44）。提案のいいねとは別で、Issue 化の基準や貢献度には数えない */
+async function commentLikeState(c: Context<AppEnv>, id: number, userId: string) {
+  const row = await c.env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM comment_likes WHERE comment_id = ?) AS like_count,
+            EXISTS (SELECT 1 FROM comment_likes WHERE comment_id = ? AND user_id = ?) AS liked`,
+  )
+    .bind(id, id, userId)
+    .first<{ like_count: number; liked: number }>();
+  return c.json({ like_count: row?.like_count ?? 0, liked: !!row?.liked });
+}
+
+comments.post("/:id/like", async (c) => {
+  const user = requireUser(c);
+  const id = intParam(c.req.param("id"));
+  const exists = await c.env.DB.prepare("SELECT 1 FROM comments WHERE id = ?").bind(id).first();
+  if (!exists) fail(404, "コメントが見つかりません");
+  await c.env.DB.prepare("INSERT OR IGNORE INTO comment_likes (comment_id, user_id, created_at) VALUES (?, ?, ?)")
+    .bind(id, user.id, now())
+    .run();
+  return commentLikeState(c, id, user.id);
+});
+
+comments.delete("/:id/like", async (c) => {
+  const user = requireUser(c);
+  const id = intParam(c.req.param("id"));
+  await c.env.DB.prepare("DELETE FROM comment_likes WHERE comment_id = ? AND user_id = ?").bind(id, user.id).run();
+  return commentLikeState(c, id, user.id);
+});
 
 comments.delete("/:id", async (c) => {
   const user = requireUser(c);
