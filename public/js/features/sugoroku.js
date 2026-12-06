@@ -157,6 +157,60 @@ const SCENERY = (() => {
   return list;
 })();
 
+// ---- 会話の場面（恋愛シミュレーションのような、ナレーションと人物の掛け合い） ----
+// 場所の名前（背景の色は CSS の .sg-bg-<key>）
+const PLACES = {
+  school: "学校", park: "公園", festival: "お祭り", night: "夜の街", city: "街", home: "家",
+  office: "会社", campus: "大学", sunset: "夕暮れ", sea: "海辺",
+};
+const SPOT_PLACE = { 水族館: "sea", 遊園地: "festival", 映画館: "night", 動物園: "park", 花火大会: "festival", カフェ: "city", 夜景の見える公園: "night", 海: "sea" };
+const placeOfStage = (st) => ["park", "school", "school", "school", "campus", "office", "park"][st];
+// 定期的に起こる季節のイベント（EVENT_EVERY ターンごとに順番に）
+const EVENT_EVERY = 3;
+const SEASONS = [
+  { name: "お花見", place: "park", text: "桜が満開。町じゅうがお花見でにぎわっている。", talk: "桜、きれいだね。来年もいっしょに見られるかな", solo: "お花見の場所取りをがんばった" },
+  { name: "夏祭り", place: "festival", text: "夜空に花火があがる。今夜は夏祭りだ。", talk: "浴衣、似合ってる？…なんてね", solo: "友だちと夏祭りで金魚すくいをした" },
+  { name: "ハロウィン", place: "night", text: "かぼちゃのランタンが並ぶ。街はハロウィン一色。", talk: "トリック・オア・トリート！お菓子くれないといたずらするよ", solo: "仮装して友だちと街を歩いた" },
+  { name: "クリスマス", place: "night", text: "イルミネーションが街を照らす。今夜はクリスマス。", talk: "メリークリスマス。プレゼント、気に入ってくれるといいな", solo: "家でケーキを食べた" },
+  { name: "バレンタイン", place: "city", text: "甘い香りがただよう。今日はバレンタインデー。", talk: "これ…手作りなんだ。受け取ってくれる？", solo: "友だちとチョコを交換した" },
+];
+const MEET_TALK = [
+  (n) => [[null, "角を曲がったところで、だれかとぶつかってしまった。"], ["you", `わっ、ごめんなさい！…あ、はじめまして。${n}っていいます`, "surprise"], ["me", "こちらこそごめんね。よろしく！"]],
+  (n) => [[null, "落とし物を拾って声をかけると、相手がふり向いた。"], ["you", `あっ、それ私の！ありがとう。${n}です`], ["me", "どういたしまして。また会えるといいね"]],
+  (n) => [[null, "となりの席の人と、ふと目が合った。"], ["you", `…その本、好きなの？私もなんだ。${n}だよ`], ["me", "ほんと！？話が合いそうだね"]],
+];
+const DATE_TALK = [
+  ["今日すっごく楽しい！", "また来ようね"],
+  ["ねえ、写真とろうよ", "いいよ、はい、チーズ！"],
+  ["誘ってくれてありがとう", "こちらこそ、来てくれてうれしい"],
+  ["あっ、あれ見て！", "ほんとだ、すごい！"],
+];
+const PAL = ["#ff8fab", "#7aa2ff", "#5cc8a8", "#ffb86b", "#b48cff", "#ff7a7a", "#6cc5e8"];
+const HAIRS = ["#3b2a20", "#6b4a2b", "#1f1f2a", "#8a4b2a", "#c58b4a"];
+const hashOf = (str) => [...str].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7) >>> 0;
+
+// 会話の場面に出す人物の絵（胸から上。表情は smile・sad・surprise）
+function portrait(c, mood) {
+  const mouth =
+    mood === "sad"
+      ? `<path d="M52 88 Q60 82 68 88" fill="none" stroke="#7a3b2e" stroke-width="2.6" stroke-linecap="round"/>`
+      : mood === "surprise"
+        ? `<ellipse cx="60" cy="86" rx="4.5" ry="5.5" fill="#7a3b2e"/>`
+        : `<path d="M51 83 Q60 92 69 83" fill="none" stroke="#7a3b2e" stroke-width="2.6" stroke-linecap="round"/>`;
+  const brow = mood === "sad" ? `<path d="M40 52 L52 55 M80 52 L68 55" stroke="${c.hair}" stroke-width="2.6" stroke-linecap="round"/>` : "";
+  return `<svg viewBox="0 0 120 160" aria-hidden="true">
+    <path d="M8 162 C8 122 30 108 60 108 C90 108 112 122 112 162Z" fill="${c.color}"/>
+    <path d="M44 110 L60 128 L76 110" fill="none" stroke="rgb(255 255 255 / .7)" stroke-width="3"/>
+    <rect x="52" y="90" width="16" height="22" rx="6" fill="#f4cba8"/>
+    <circle cx="60" cy="62" r="34" fill="#ffe2cc"/>
+    <path d="M24 66 C20 26 44 16 60 16 C82 16 102 28 96 68 C92 48 80 38 62 38 C46 40 32 48 24 66Z" fill="${c.hair}"/>
+    ${brow}
+    <ellipse cx="47" cy="66" rx="4" ry="5.5" fill="#2a1d16"/><ellipse cx="73" cy="66" rx="4" ry="5.5" fill="#2a1d16"/>
+    <circle cx="48.4" cy="64" r="1.5" fill="#fff"/><circle cx="74.4" cy="64" r="1.5" fill="#fff"/>
+    <ellipse cx="39" cy="78" rx="6" ry="3.4" fill="#ff8fa3" opacity=".45"/><ellipse cx="81" cy="78" rx="6" ry="3.4" fill="#ff8fa3" opacity=".45"/>
+    ${mouth}</svg>`;
+}
+
 const STOP = Symbol("stop");
 let token = 0;
 
@@ -223,7 +277,7 @@ function cardUsable(p, k, ts) {
 export default {
   id: "sugoroku",
   title: "人生すごろく",
-  description: "線路でつながる島の 3D マップで、学校・進路・恋愛・子育てを生きぬく",
+  description: "会話の場面と季節のイベントで、学校・進路・恋愛・子育てを生きぬく 3D すごろく",
   icon: "dice",
   render(el) {
     const my = ++token;
@@ -259,7 +313,8 @@ export default {
       const draw = () => {
         if (opt.humans > opt.total) opt.humans = opt.total;
         el.innerHTML = `<div class="card sg-setup">
-          <p class="muted small">生まれてから幼少期・小学校・中学校・高校と進み、高校の終わりに「大学に進学（学費がかかるが給料の高い仕事に就ける）」か「就職」かを選びます。中学生からは出会ったお相手とデートして愛情（%）を高められ、高校を卒業したら好きなときにプロポーズできます（愛情の % が成功する確率）。結婚すると出産マスで子どもが生まれ、子どもが働き始めると仕送りが届きます。アクションカードは 3 枚まで持てて、1 ターンに 1 枚使えます。全員がゴールしたとき、お金がいちばん多い人の勝ちです。</p>
+          <div class="sg-hero"><b>人生すごろく</b><span>出会い・デート・プロポーズ・季節のイベントを、会話の場面で楽しむ人生の物語</span></div>
+          <p class="muted small">生まれてから幼少期・小学校・中学校・高校と進み、高校の終わりに「大学に進学（学費がかかるが給料の高い仕事に就ける）」か「就職」かを選びます。中学生からは出会ったお相手とデートして愛情（%）を高められ、高校を卒業したら好きなときにプロポーズできます（愛情の % が成功する確率）。結婚すると出産マスで子どもが生まれ、子どもが働き始めると仕送りが届きます。アクションカードは 3 枚まで持てて、1 ターンに 1 枚使えます。${EVENT_EVERY} ターンごとにお花見や夏祭りなどの季節のイベントが起こります。全員がゴールしたとき、お金がいちばん多い人の勝ちです。</p>
           <b>人数</b>${seg("total", [[2, "2 人"], [3, "3 人"], [4, "4 人"]])}
           <b>人が遊ぶのは</b>${seg("humans", Array.from({ length: opt.total }, (_, i) => [i + 1, i === 0 ? "1 人（ほかは CPU）" : `${i + 1} 人`]))}
           <button class="btn primary block" id="sg-start">はじめる</button>
@@ -280,12 +335,15 @@ export default {
 
     function play(s) {
       el.innerHTML = `<div class="sg3-wrap"><canvas class="sg3-canvas" aria-label="すごろくの盤面"></canvas>
-          <div class="sg3-tools"><button class="btn small" id="sg-view">全体を見る</button></div></div>
+          <div class="sg3-hud" id="sg-hud"></div>
+          <div class="sg3-tools"><button class="btn small" id="sg-view">全体を見る</button></div>
+          <div class="sg-scene" id="sg-scene" aria-live="polite"></div></div>
         <p class="hint center">盤面はドラッグで回転、ホイールで拡大・縮小できます。</p>
         <div class="card sg-panel" id="sg-panel"></div>
         <div class="sg-players" id="sg-players"></div>
         <div class="card sg-log" id="sg-log"></div>`;
       const panel = el.querySelector("#sg-panel");
+      const stageEl = el.querySelector("#sg-scene");
       const canvas = el.querySelector("canvas");
       const ctx = canvas.getContext("2d");
 
@@ -686,6 +744,10 @@ export default {
       const who = (p) => `<b style="color:${p.color}">${esc(p.name)}</b>`;
 
       function drawUI() {
+        const round = s.round || 0;
+        const left = EVENT_EVERY - (round % EVENT_EVERY);
+        const next = SEASONS[Math.floor(round / EVENT_EVERY) % SEASONS.length].name;
+        el.querySelector("#sg-hud").innerHTML = `<span>${round + 1} ターン目</span><span>「${esc(next)}」まで あと ${left}</span>`;
         el.querySelector("#sg-players").innerHTML = s.players
           .map((p, i) => {
             const love = p.spouse
@@ -700,17 +762,19 @@ export default {
               ? `<div class="muted small">子ども ${p.kids.length} 人（働いている ${p.kids.filter((a) => a >= 3).length} 人）</div>`
               : "";
             const cards = p.cards.length ? `<div class="sg-cards">${p.cards.map((c) => `<span>${CARDS[c].name}</span>`).join("")}</div>` : "";
-            return `<div class="card sg-player${i === s.turn && !s.done ? " active" : ""}">
+            return `<div class="card sg-player${i === s.turn && !s.done ? " active" : ""}" style="--pc:${p.color}">
               <div class="sg-player-head">${person(p.color)}<b>${esc(p.name)}</b><span class="${p.money < 0 ? "sg-debt" : ""}">${yen(p.money)}</span></div>
               <div class="muted small">${esc(stageLabel(p))}${p.job ? `・給料 ${yen(p.salary)}` : ""}</div>
               ${love}${kids}${cards}</div>`;
           })
           .join("");
-        el.querySelector("#sg-log").innerHTML = s.log.map((m, i) => `<div class="${i ? "muted small" : ""}">${esc(m)}</div>`).join("");
+        el.querySelector("#sg-log").innerHTML =
+          `<div class="sg-log-title">できごと</div>` + s.log.map((m, i) => `<div class="sg-log-item${i ? " muted small" : ""}">${esc(m)}</div>`).join("");
       }
 
       function setPanel(html) {
         const p = s.players[s.turn];
+        panel.style.setProperty("--pc", p.color);
         panel.innerHTML = `<div class="sg-head">${person(p.color)}<b>${esc(p.name)}</b><span class="muted small">${esc(STAGES[stageOf(p)].name)}・${esc(stageLabel(p))}</span></div>${html}`;
       }
 
@@ -734,6 +798,122 @@ export default {
         setPanel(`<div class="sg-msg">${html}</div>`);
         drawUI();
         await sleep(ms);
+      }
+
+      // ---- 会話の場面 ----
+      // cast: 出てくる人物 { key, name, color, hair, side: "l" | "r" }
+      // lines: [話す人の key（null ならナレーション）, せりふ, 表情]
+      // 人の番では画面を押すと次へ、CPU の番（auto）は自動で進む。「スキップ」で場面を飛ばせる（飛ばしたら true を返す）
+      const me = (p) => ({ key: "me", name: p.name, color: p.color, hair: stageOf(p) === 6 ? "#c9c9c9" : "#3b2a20", side: "l" });
+      const other = (name) => {
+        const h = hashOf(name);
+        return { key: "you", name, color: PAL[h % PAL.length], hair: HAIRS[(h >> 3) % HAIRS.length], side: "r" };
+      };
+      const teacher = { key: "t", name: "先生", color: "#56606b", hair: "#4a4a4a", side: "r" };
+      let tap = null;
+      stageEl.addEventListener("click", (e) => {
+        if (e.target instanceof Element && e.target.closest(".sg-skip")) stageEl.dataset.skip = "1";
+        if (tap) tap();
+      });
+      async function scene(place, cast, lines, auto) {
+        stageEl.dataset.skip = "";
+        setPanel(`<div class="sg-msg muted small">${auto ? "会話が進んでいます…" : "盤面の会話の場面を押すと、次へ進みます"}</div>`);
+        stageEl.className = `sg-scene show sg-bg-${place}`;
+        stageEl.innerHTML = `<div class="sg-place">${esc(PLACES[place])}</div><button class="sg-skip" type="button">スキップ</button>
+          <div class="sg-cast">${cast.map((c) => `<div class="sg-chara ${c.side}" data-k="${c.key}">${portrait(c)}</div>`).join("")}</div>
+          <div class="sg-talk"><div class="sg-name"></div><div class="sg-text"></div><i class="sg-next" aria-hidden="true"></i></div>`;
+        const talk = stageEl.querySelector(".sg-talk");
+        const nameEl = stageEl.querySelector(".sg-name");
+        const textEl = stageEl.querySelector(".sg-text");
+        const skipped = () => stageEl.dataset.skip === "1";
+        try {
+          for (const [k, text, mood] of lines) {
+            if (skipped()) break;
+            const c = cast.find((x) => x.key === k);
+            talk.classList.toggle("narr", !c);
+            nameEl.textContent = c ? c.name : "ナレーション";
+            nameEl.style.background = c ? c.color : "";
+            stageEl.querySelectorAll(".sg-chara").forEach((ch) => {
+              const on = !!c && ch.dataset.k === k;
+              ch.classList.toggle("talking", on);
+              ch.classList.toggle("dim", !!c && !on);
+              if (on) ch.innerHTML = portrait(c, mood);
+            });
+            // 1 文字ずつ出す（押すと全部出る）
+            let all = reduce;
+            tap = () => (all = true);
+            talk.classList.remove("ready");
+            for (let i = 1; i <= text.length && !all && !skipped(); i++) {
+              textEl.textContent = text.slice(0, i);
+              await sleep(26);
+            }
+            textEl.textContent = text;
+            talk.classList.add("ready");
+            let hit = false;
+            tap = () => (hit = true);
+            const limit = auto ? 900 + text.length * 35 : Infinity;
+            for (let t = 0; t < limit && !hit && !skipped(); t += 50) await sleep(50);
+          }
+        } finally {
+          tap = null;
+        }
+        const sk = skipped();
+        stageEl.className = "sg-scene";
+        stageEl.innerHTML = "";
+        return sk;
+      }
+
+      // 出会い：新しいお相手が加わる（quiet なら場面は出さない）
+      async function meet(p, place, quiet) {
+        const used = p.partners.map((x) => x.name);
+        const name = pick(NAMES.filter((n) => !used.includes(n)));
+        const love = 10 + rand(21);
+        p.partners.push({ name, love });
+        log(`${p.name}：${name}と出会った（愛情 ${love}%）`);
+        drawUI();
+        if (!quiet) await scene(place, [me(p), other(name)], [...pick(MEET_TALK)(name), [null, `${name}と出会った！（愛情 ${love}%）`]], p.cpu);
+      }
+
+      // 定期イベント（季節のイベント）：ゴールしていない全員に起こる
+      async function seasonEvent() {
+        const ev = SEASONS[(Math.floor((s.round || 0) / EVENT_EVERY) - 1) % SEASONS.length];
+        const auto = s.players.every((p) => p.cpu || p.done);
+        setPanel(`<div class="sg-msg"><span class="sg-badge">季節のイベント</span><b>${esc(ev.name)}</b></div>`);
+        let skip = await scene(ev.place, [], [[null, `季節のイベント「${ev.name}」`], [null, ev.text]], auto);
+        for (const p of s.players) {
+          if (p.done) continue;
+          const st = stageOf(p);
+          const show = !skip;
+          if (p.spouse) {
+            p.money += 10;
+            log(`${p.name}：${p.spouse}と${ev.name}を楽しんだ（家族の思い出 +${yen(10)}）`);
+            drawUI();
+            if (show)
+              skip = await scene(ev.place, [me(p), other(p.spouse)], [
+                ["you", ev.talk, "smile"],
+                ["me", "うん、これからもずっといっしょにいようね", "smile"],
+                [null, `${p.name}は${p.spouse}と${ev.name}を楽しんだ。（+${yen(10)}）`],
+              ], p.cpu || auto);
+          } else if (p.partners.length && st >= 2) {
+            const x = p.partners.reduce((a, b) => (b.love > a.love ? b : a));
+            const v = loveUp(p, x, 10);
+            log(`${p.name}：${x.name}と${ev.name}。愛情 +10%（${v}%）`);
+            drawUI();
+            if (show)
+              skip = await scene(ev.place, [me(p), other(x.name)], [
+                ["you", ev.talk, "smile"],
+                ["me", "……うれしい。ありがとう", "smile"],
+                [null, `${x.name}との愛情 +10% → ${v}%`],
+              ], p.cpu || auto);
+          } else if (st >= 2 && rand(10) < 4) {
+            await meet(p, ev.place, skip);
+          } else {
+            const v = STAGES[st].base;
+            p.money += v;
+            log(`${p.name}：${ev.solo}（+${yen(v)}）`);
+          }
+        }
+        drawUI();
       }
 
       // お相手を選ぶ（人は選ぶ、CPU は愛情のいちばん高い人）。戻るなら null
@@ -768,25 +948,42 @@ export default {
         const v = loveUp(p, x, add);
         const spot = pick(SPOTS);
         log(`${p.name}：${x.name}と${spot}でデート。愛情 +${add}%（${v}%）${cost ? ` -${yen(cost)}` : ""}`);
-        await say(`${who(p)} は ${esc(x.name)} と<b>${esc(spot)}</b>でデート<br>${heart} 愛情 +${add}% → <b>${v}%</b>`, 1300);
+        drawUI();
+        const [a, b] = pick(DATE_TALK);
+        await scene(SPOT_PLACE[spot] || "city", [me(p), other(x.name)], [
+          [null, `${p.name}と${x.name}は、${spot}にやってきた。`],
+          ["you", a, "smile"],
+          ["me", b, "smile"],
+          [null, `愛情 +${add}% → ${v}%`],
+        ], p.cpu);
       }
 
       async function propose(p, x, ts) {
         const chance = Math.min(95, x.love + ts.ring);
         ts.proposed = true;
-        await say(`${who(p)} が ${esc(x.name)} にプロポーズ！<div class="muted small">成功する確率 ${chance}%</div>`, 1300);
+        const cast = [me(p), other(x.name)];
+        await scene("sunset", cast, [
+          [null, `夕暮れの帰り道。${p.name}は立ち止まった。（成功する確率 ${chance}%）`],
+          ["me", `${x.name}、これからもずっといっしょにいてほしい。結婚してください！`],
+          ["you", "えっ……！", "surprise"],
+        ], p.cpu);
         if (rand(100) < chance) {
           p.spouse = x.name;
           p.partners = [];
           p.money += 100;
           log(`${p.name}：${x.name}にプロポーズして成功！結婚した（ご祝儀 +${yen(100)}）`);
-          await say(`<b>プロポーズ成功！</b>${esc(x.name)} と結婚しました<br>ご祝儀 +${yen(100)}`, 1500);
+          drawUI();
+          await scene("sunset", cast, [["you", "……はい。よろしくお願いします！", "smile"], [null, `ふたりは結婚した。ご祝儀 +${yen(100)}`]], p.cpu);
         } else {
           x.love = Math.max(0, x.love - 20);
           const gone = x.love === 0;
           if (gone) p.partners = p.partners.filter((y) => y !== x);
           log(`${p.name}：${x.name}へのプロポーズは失敗…${gone ? `${x.name}は去っていった` : `愛情 -20%（${x.love}%）`}`);
-          await say(`<b>ざんねん…</b>${esc(x.name)} にことわられた<br>${gone ? "お別れすることに" : `愛情 -20% → ${x.love}%`}`, 1500);
+          drawUI();
+          await scene("sunset", cast, [
+            ["you", gone ? "ごめんなさい。もう会わないほうがいいと思う……" : "ごめんなさい……まだそこまでは考えられないの", "sad"],
+            [null, gone ? `${x.name}は去っていった。` : `愛情 -20% → ${x.love}%`],
+          ], p.cpu);
         }
       }
 
@@ -875,7 +1072,6 @@ export default {
           drawUI();
           const buttons = [
             ["roll", ts.express ? "サイコロ ×2" : "サイコロ", true],
-            ["walk", "歩く（1〜3）"],
           ];
           if (st >= 3) buttons.push(["work", `バイト +${yen(pay)}`, false, p.rested]);
           if (canDate(p)) buttons.push(["date", `デート${dcost ? ` -${yen(dcost)}` : ""}`, false, p.rested]);
@@ -890,13 +1086,6 @@ export default {
           );
           if (!alive()) throw STOP;
           if (a === "roll") return roll(ts.express ? 2 : 1);
-          if (a === "walk") {
-            const w = await choose(`${who(p)} は何マス歩く？`, [["1", "1 マス"], ["2", "2 マス"], ["3", "3 マス"], ["back", "戻る"]]);
-            if (w === "back") continue;
-            log(`${p.name}：${w} マス歩いた`);
-            await say(`${who(p)} は <b>${w}</b> マス歩く`, 400);
-            return +w;
-          }
           if (a === "work") {
             p.money += pay;
             log(`${p.name}：アルバイトで働いた。+${yen(pay)}`);
@@ -983,14 +1172,7 @@ export default {
         } else if (b.t === "M") {
           if (p.spouse) log(`${p.name}：新しい友だちができた`);
           else if (p.partners.length >= 3) log(`${p.name}：すてきな出会いがあったが、気になる人はもう 3 人いる`);
-          else {
-            const used = p.partners.map((x) => x.name);
-            const name = pick(NAMES.filter((n) => !used.includes(n)));
-            const love = 10 + rand(21);
-            p.partners.push({ name, love });
-            log(`${p.name}：${name}と出会った（愛情 ${love}%）`);
-            await say(`${heart} <b>${esc(name)}</b> と出会った！<br>愛情 ${love}%`, 1200);
-          }
+          else await meet(p, placeOfStage(st));
         } else if (b.t === "D") {
           if (p.spouse) log(`${p.name}：${p.spouse}と夫婦でデート。きずなが深まった`);
           else if (!p.partners.length) log(`${p.name}：ひとりで映画を見た`);
@@ -1013,7 +1195,13 @@ export default {
             if (twins) p.kids.push(0);
             p.money += 30;
             log(`${p.name}：${twins ? "ふたご" : "赤ちゃん"}が生まれた！お祝い +${yen(30)}`);
-            await say(`<b>${twins ? "ふたごの赤ちゃん" : "赤ちゃん"}が生まれた！</b><br>お祝い +${yen(30)}`, 1300);
+            drawUI();
+            await scene("home", [me(p), other(p.spouse)], [
+              [null, `${twins ? "ふたごの赤ちゃん" : "元気な赤ちゃん"}が生まれた！`],
+              ["you", "見て、ちっちゃな手……", "smile"],
+              ["me", "生まれてきてくれて、ありがとう", "smile"],
+              [null, `お祝い +${yen(30)}`],
+            ], p.cpu);
           } else if (p.spouse) log(`${p.name}：子どもたちとにぎやかに過ごした`);
           else {
             p.money -= 10;
@@ -1021,6 +1209,11 @@ export default {
           }
         } else if (b.t === "R") {
           let v;
+          await scene("school", [me(p), teacher], [
+            [null, "高校 3 年の秋。進路相談の時間がやってきた。"],
+            ["t", `${p.name}、そろそろ進路を決める時期だな。大学に進むか、働くか……`],
+            ["me", "うーん……"],
+          ], p.cpu);
           if (p.cpu) {
             v = rand(2) ? "univ" : "job";
             await say(`${who(p)} は進路を考えている…`, 800);
@@ -1048,7 +1241,12 @@ export default {
             p.job = job;
             p.salary = salary;
             log(`${p.name}：大学を卒業して${job}になった（給料 ${yen(salary)}）`);
-            await say(`大学を卒業！<br>${who(p)} は<b>${esc(job)}</b>に（給料 ${yen(salary)}）`, 1300);
+            drawUI();
+            await scene("campus", [me(p)], [
+              [null, "卒業式。桜の花びらが舞っている。"],
+              ["me", `春から${job}としてがんばるぞ！`, "smile"],
+              [null, `${p.name}は${job}になった。給料 ${yen(salary)}`],
+            ], p.cpu);
           } else if (p.job) {
             p.salary += 20;
             log(`${p.name}：仕事に慣れてきた。給料 +${yen(20)}`);
@@ -1058,7 +1256,13 @@ export default {
           const bonus = GOAL_BONUS[p.done - 1] || 0;
           p.money += bonus;
           log(`${p.name}：${p.done} 位でゴール！ボーナス +${yen(bonus)}`);
-          await say(`${who(p)} が <b>${p.done} 位</b>でゴール！<br>ボーナス +${yen(bonus)}`, 1400);
+          drawUI();
+          await scene("sunset", p.spouse ? [me(p), other(p.spouse)] : [me(p)], [
+            [null, "長い人生の旅が、ここでひとつの区切りを迎えた。"],
+            ["me", p.spouse ? `${p.spouse}、いい人生だったね` : "いろいろあったけど、いい人生だった", "smile"],
+            ...(p.spouse ? [["you", "うん。ほんとうに、ありがとう", "smile"]] : []),
+            [null, `${p.name}は ${p.done} 位でゴール！ボーナス +${yen(bonus)}`],
+          ], p.cpu);
         }
         drawUI();
       }
@@ -1110,7 +1314,14 @@ export default {
               await sleep(p.cpu ? 800 : 400);
             }
             if (s.players.every((x) => x.done)) s.done = true;
-            else s.turn = (s.turn + 1) % s.players.length;
+            else {
+              s.turn = (s.turn + 1) % s.players.length;
+              // 全員の番が 1 回ずつ終わったら 1 ターン。EVENT_EVERY ターンごとに季節のイベント
+              if (s.turn === 0) {
+                s.round = (s.round || 0) + 1;
+                if (s.round % EVENT_EVERY === 0) await seasonEvent();
+              }
+            }
             save(s);
           }
           result();
