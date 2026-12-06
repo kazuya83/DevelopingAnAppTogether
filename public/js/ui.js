@@ -84,7 +84,7 @@ export function actionSheet(items) {
   });
 }
 
-/** Issue になった後の開発の進み具合（サーバが GitHub の Issue から 5 分ごとに取り込む） */
+/** Issue になった後の開発の進み具合（サーバが GitHub の Issue から 1 分ごとに取り込む） */
 export const DEV_STATUS = {
   waiting: "開発待ち",
   developing: "開発中",
