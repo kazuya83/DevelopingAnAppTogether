@@ -1,6 +1,6 @@
 #!/bin/bash
 # アプリから作られた Issue（ラベル from-app）を拾って、Claude に開発させ、プルリクエストを出してマージする。
-# launchd（com.kazuya83.minna-issue-worker）から 10 分おきに呼ばれる。install.sh が入れる。
+# launchd（com.kazuya83.minna-issue-worker）から 1 分おきに呼ばれる。install.sh が入れる。
 #
 #   1) gh で「まだ誰も着手していない from-app の Issue」を探す（Claude は使わないのでトークン 0）
 #   2) 無ければ終わる。あれば 1 件だけ「claude-working」ラベルを付けて着手の印にする
@@ -35,7 +35,7 @@ mkdir -p "$STATE" "$LOGS"
 LOG="$LOGS/$(date +%F).log"
 say() { echo "[$(date '+%F %T')] $*" >> "$LOG"; }
 
-# --- 二重起動を防ぐ（開発は 10 分を超えることがある。3 時間より古いロックは止まった跡として消す） ---
+# --- 二重起動を防ぐ（開発は 1 分を超えることがよくある。3 時間より古いロックは止まった跡として消す） ---
 LOCK="$STATE/.lock"
 if ! mkdir "$LOCK" 2>/dev/null; then
   if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +180 2>/dev/null)" ]; then rm -rf "$LOCK"; mkdir "$LOCK" || exit 1

@@ -19,8 +19,8 @@
       "migrations_dir": "migrations"
     }
   ],
-  // 5 分ごとに、Issue 化に失敗した提案を作り直し、Issue の開発の進み具合（開発中・反映済みなど）を取り込む
-  "triggers": { "crons": ["*/5 * * * *"] },
+  // 1 分ごとに、Issue 化に失敗した提案を作り直し、Issue の開発の進み具合（開発中・反映済みなど）を取り込む
+  "triggers": { "crons": ["* * * * *"] },
   "vars": {
     // Issue にする「いいね」の数
     "LIKE_THRESHOLD": "5",

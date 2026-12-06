@@ -1,7 +1,7 @@
 #!/bin/bash
 # Issue を拾う仕組みを、この Mac に入れる（入れ直すときも同じコマンド）。
 #   scripts/issue-worker/install.sh
-# worker.sh などを ~/.local/share/minna-issue-worker にコピーし、launchd に 10 分おきの実行を登録する。
+# worker.sh などを ~/.local/share/minna-issue-worker にコピーし、launchd に 1 分おきの実行を登録する。
 # リポジトリの scripts/issue-worker を変えたら、もう一度実行してコピーを新しくすること。
 set -eu
 export PATH="/opt/homebrew/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -10,7 +10,7 @@ REPO="${REPO:-kazuya83/DevelopingAnAppTogether}"
 INSTALL_DIR="$HOME/.local/share/minna-issue-worker"
 LABEL="com.kazuya83.minna-issue-worker"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-INTERVAL="${INTERVAL:-600}"          # 秒。10 分おき
+INTERVAL="${INTERVAL:-60}"           # 秒。1 分おき（Issue が無いときは gh で確かめるだけ）
 DAILY_LIMIT="${DAILY_LIMIT:-0}"      # 1 日に着手する Issue の上限（0 は上限なし）
 CLAUDE_TIMEOUT="${CLAUDE_TIMEOUT:-3600}"  # 1 件の開発にかけてよい秒数
 # 作業用のリポジトリ。内蔵ディスクに置く（launchd から動くプログラムは、許可なしに外付けディスクを読めない）
