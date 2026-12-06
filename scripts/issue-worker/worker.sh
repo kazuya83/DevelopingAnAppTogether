@@ -56,7 +56,8 @@ git -C "$WORK_DIR" fetch -q origin main >> "$LOG" 2>&1 || { say "git fetch に�
 # --- 1 日の上限 ---
 TODAY_COUNT_FILE="$STATE/count-$(date +%F)"
 COUNT=$(cat "$TODAY_COUNT_FILE" 2>/dev/null || echo 0)
-[ "$COUNT" -ge "$DAILY_LIMIT" ] && exit 0
+# DAILY_LIMIT=0 は上限なし
+[ "$DAILY_LIMIT" -gt 0 ] && [ "$COUNT" -ge "$DAILY_LIMIT" ] && exit 0
 find "$STATE" -name 'count-*' -mtime +7 -delete 2>/dev/null
 
 # --- 1) 未着手の Issue を探す（古い順に 1 件） ---

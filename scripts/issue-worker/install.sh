@@ -11,7 +11,7 @@ INSTALL_DIR="$HOME/.local/share/minna-issue-worker"
 LABEL="com.kazuya83.minna-issue-worker"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 INTERVAL="${INTERVAL:-600}"          # 秒。10 分おき
-DAILY_LIMIT="${DAILY_LIMIT:-10}"     # 1 日に着手する Issue の上限
+DAILY_LIMIT="${DAILY_LIMIT:-0}"      # 1 日に着手する Issue の上限（0 は上限なし）
 CLAUDE_TIMEOUT="${CLAUDE_TIMEOUT:-3600}"  # 1 件の開発にかけてよい秒数
 # 作業用のリポジトリ。内蔵ディスクに置く（launchd から動くプログラムは、許可なしに外付けディスクを読めない）
 WORK_DIR="${WORK_DIR:-$HOME/work/minna-issue-worker}"
@@ -62,5 +62,6 @@ PL
 mkdir -p "$INSTALL_DIR/logs"
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
-echo "入れました: ${LABEL}（${INTERVAL} 秒おき、1 日 ${DAILY_LIMIT} 件まで）"
+LIMIT_TEXT="なし"; [ "$DAILY_LIMIT" -gt 0 ] && LIMIT_TEXT="${DAILY_LIMIT} 件"
+echo "入れました: ${LABEL}（${INTERVAL} 秒おき、1 日の上限 ${LIMIT_TEXT}）"
 echo "ログ: $INSTALL_DIR/logs/"
