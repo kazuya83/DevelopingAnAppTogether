@@ -170,9 +170,10 @@ button, input, textarea { font: inherit; color: inherit; }
 .comment-main { flex: 1; min-width: 0; }
 .comment-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .comment-head a { color: var(--text); }
-.comment-form { display: flex; gap: 8px; align-items: flex-end; margin-top: 16px; }
+/* 送信ボタンは入力欄の下に、横いっぱいの幅で置く */
+.comment-form { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .comment-form textarea { margin: 0; }
-.comment-form .btn { white-space: nowrap; flex-shrink: 0; }
+.comment-form .btn { width: 100%; white-space: nowrap; }
 
 /* プロフィール */
 .profile { display: flex; align-items: center; gap: 16px; margin: 8px 0; }
