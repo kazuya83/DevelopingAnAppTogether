@@ -11,7 +11,7 @@ INSTALL_DIR="$HOME/.local/share/minna-issue-worker"
 LABEL="com.kazuya83.minna-issue-worker"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 INTERVAL="${INTERVAL:-600}"          # 秒。10 分おき
-DAILY_LIMIT="${DAILY_LIMIT:-3}"      # 1 日に着手する Issue の上限
+DAILY_LIMIT="${DAILY_LIMIT:-10}"     # 1 日に着手する Issue の上限
 CLAUDE_TIMEOUT="${CLAUDE_TIMEOUT:-3600}"  # 1 件の開発にかけてよい秒数
 # 作業用のリポジトリ。内蔵ディスクに置く（launchd から動くプログラムは、許可なしに外付けディスクを読めない）
 WORK_DIR="${WORK_DIR:-$HOME/work/minna-issue-worker}"
