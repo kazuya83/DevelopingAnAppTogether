@@ -118,6 +118,45 @@ function tileXY(i) {
 const BOARD_LEN = tileXY(N - 1)[1];
 const OFFSETS = [[-0.22, -0.2], [0.22, -0.2], [-0.22, 0.2], [0.22, 0.2]];
 
+// 地図の飾り：海に浮かぶ島（盤面をかこむ形）と、島の上の木・山。毎回同じ形になるよう決まった乱数で置く
+const seeded = (n) => {
+  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+const ISLAND = (() => {
+  const a = 3.5 * SP + 2.3;
+  const b = BOARD_LEN / 2 + 2.3;
+  const pts = [];
+  for (let j = 0; j < 72; j++) {
+    const th = (j / 72) * Math.PI * 2;
+    const c = Math.cos(th);
+    const sn = Math.sin(th);
+    const wob = 1 + 0.05 * Math.sin(th * 5 + 0.7) + 0.035 * Math.sin(th * 11 + 2.1);
+    pts.push([Math.sign(c) * Math.sqrt(Math.abs(c)) * a * wob, BOARD_LEN / 2 + Math.sign(sn) * Math.sqrt(Math.abs(sn)) * b * wob]);
+  }
+  return pts;
+})();
+const SCENERY = (() => {
+  const list = [];
+  let n = 1;
+  // 盤面の左右の外側
+  for (let y = 0.3; y < BOARD_LEN - 0.3; y += 0.9) {
+    [-1, 1].forEach((side) => {
+      const r = seeded(n++);
+      const x = side * (3.5 * SP + 1.05 + r * 0.7);
+      list.push({ x, y: y + seeded(n++) * 0.4, kind: r > 0.82 ? "mount" : "tree", s: 0.8 + seeded(n++) * 0.5 });
+    });
+  }
+  // 列と列のあいだ（つなぎのマスがない側）
+  for (let row = 0; (row * 2 + 1) * SP < BOARD_LEN; row++) {
+    for (let k = 1; k < 7; k++) {
+      if (seeded(n++) < 0.45) continue;
+      list.push({ x: (k - 3.5) * SP + (seeded(n++) - 0.5) * 0.6, y: (row * 2 + 1) * SP + (seeded(n++) - 0.5) * 0.4, kind: "tree", s: 0.7 + seeded(n++) * 0.4 });
+    }
+  }
+  return list;
+})();
+
 const STOP = Symbol("stop");
 let token = 0;
 
@@ -184,7 +223,7 @@ function cardUsable(p, k, ts) {
 export default {
   id: "sugoroku",
   title: "人生すごろく",
-  description: "3D の盤面で、学校・進路・恋愛・子育てを生きぬく",
+  description: "線路でつながる島の 3D マップで、学校・進路・恋愛・子育てを生きぬく",
   icon: "dice",
   render(el) {
     const my = ++token;
@@ -337,21 +376,22 @@ export default {
         };
         const k = Math.max(0.2, sp); // 地面の円が楕円につぶれる割合
 
-        // 空と地面
+        const night = dark.matches;
+        // 海
         const bg = ctx.createLinearGradient(0, 0, 0, H);
-        if (dark.matches) {
-          bg.addColorStop(0, "#1b2340");
-          bg.addColorStop(1, "#1d3322");
+        if (night) {
+          bg.addColorStop(0, "#0d1a33");
+          bg.addColorStop(1, "#14305a");
         } else {
-          bg.addColorStop(0, "#cfe8ff");
-          bg.addColorStop(1, "#e3f4d7");
+          bg.addColorStop(0, "#5fb4e8");
+          bg.addColorStop(1, "#2f86c9");
         }
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, W, H);
 
         const items = [];
         const tileDepth = [];
-        const poly = (pts, fill, stroke) => {
+        const poly = (pts, fill, stroke, lw = 1) => {
           ctx.beginPath();
           pts.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
           ctx.closePath();
@@ -359,10 +399,108 @@ export default {
           ctx.fill();
           if (stroke) {
             ctx.strokeStyle = stroke;
-            ctx.lineWidth = 1;
+            ctx.lineWidth = lw;
             ctx.stroke();
           }
         };
+
+        // 地面に平らに描く形（カメラの後ろに回る部分は切り落とす）
+        const NEAR = 0.45;
+        const depthOf = (q) => (q[0] - C[0]) * f[0] + (q[1] - C[1]) * f[1] + (q[2] - C[2]) * f[2];
+        const groundPoly = (pts, fill, scale) => {
+          const cx = 0;
+          const cy = BOARD_LEN / 2;
+          const q3 = pts.map(([x, y]) => [cx + (x - cx) * scale, cy + (y - cy) * scale, 0]);
+          const out = [];
+          q3.forEach((a, i) => {
+            const b = q3[(i + 1) % q3.length];
+            const za = depthOf(a);
+            const zb = depthOf(b);
+            if (za >= NEAR) out.push(a);
+            if (za >= NEAR !== zb >= NEAR) {
+              const t = (NEAR - za) / (zb - za);
+              out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0]);
+            }
+          });
+          const proj = out.map((q) => P(q[0], q[1], q[2]));
+          if (proj.length < 3 || proj.some((q) => !q)) return;
+          poly(proj, fill);
+        };
+        // 島（砂浜と陸）
+        groundPoly(ISLAND, night ? "#6b6248" : "#f1dfa6", 1.04);
+        groundPoly(ISLAND, night ? "#24452c" : "#8fcf72", 0.98);
+
+        // 線路：マスとマスを枕木とレールでつなぐ
+        const line = (a, b, color, w) => {
+          const pa = P(a[0], a[1], 0.01);
+          const pb = P(b[0], b[1], 0.01);
+          if (!pa || !pb) return;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = Math.max(0.6, (w * F) / ((pa[2] + pb[2]) / 2));
+          ctx.beginPath();
+          ctx.moveTo(pa[0], pa[1]);
+          ctx.lineTo(pb[0], pb[1]);
+          ctx.stroke();
+        };
+        for (let i = 0; i < N - 1; i++) {
+          const [x1, y1] = tileXY(i);
+          const [x2, y2] = tileXY(i + 1);
+          const len = Math.hypot(x2 - x1, y2 - y1);
+          const nx = -(y2 - y1) / len;
+          const ny = (x2 - x1) / len;
+          for (let t = 0.1; t < len; t += 0.2) {
+            const mx = x1 + ((x2 - x1) * t) / len;
+            const my2 = y1 + ((y2 - y1) * t) / len;
+            line([mx - nx * 0.19, my2 - ny * 0.19], [mx + nx * 0.19, my2 + ny * 0.19], night ? "#5b4632" : "#8a6440", 0.06);
+          }
+          [-0.11, 0.11].forEach((o) => line([x1 + nx * o, y1 + ny * o], [x2 + nx * o, y2 + ny * o], night ? "#9aa3ad" : "#6d7680", 0.03));
+        }
+
+        // 木と山（立っているものはコマやマスと前後を比べて描く）
+        SCENERY.forEach((sc) => {
+          const base = P(sc.x, sc.y, 0);
+          if (!base) return;
+          if (sc.kind === "tree") {
+            const top = P(sc.x, sc.y, 0.55 * sc.s);
+            if (!top) return;
+            items.push({
+              d: base[2],
+              draw() {
+                const rr = (0.2 * sc.s * F) / top[2];
+                ctx.fillStyle = "rgba(0,0,0,.18)";
+                ctx.beginPath();
+                ctx.ellipse(base[0], base[1], rr, rr * k, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = "#7a5534";
+                ctx.lineWidth = Math.max(1, rr * 0.3);
+                ctx.beginPath();
+                ctx.moveTo(base[0], base[1]);
+                ctx.lineTo(top[0], top[1]);
+                ctx.stroke();
+                const g = ctx.createRadialGradient(top[0] - rr * 0.35, top[1] - rr * 0.4, rr * 0.1, top[0], top[1], rr);
+                g.addColorStop(0, night ? "#4f8a4a" : "#7fd36a");
+                g.addColorStop(1, night ? "#1d4a25" : "#2f8a3c");
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(top[0], top[1], rr, 0, Math.PI * 2);
+                ctx.fill();
+              },
+            });
+          } else {
+            const peak = P(sc.x, sc.y, 0.9 * sc.s);
+            if (!peak) return;
+            items.push({
+              d: base[2],
+              draw() {
+                const w = (0.6 * sc.s * F) / base[2];
+                const h = base[1] - peak[1];
+                poly([[base[0] - w, base[1]], [peak[0], peak[1]], [base[0] + w, base[1]]], night ? "#4a5a4a" : "#6f9a5c");
+                poly([[peak[0], peak[1]], [base[0] + w, base[1]], [peak[0], base[1]]], night ? "#3a473a" : "#57804a");
+                poly([[peak[0] - w * 0.28, peak[1] + h * 0.28], [peak[0], peak[1]], [peak[0] + w * 0.28, peak[1] + h * 0.28], [peak[0], peak[1] + h * 0.22]], "#fbfbf7");
+              },
+            });
+          }
+        });
 
         // マス（厚みのある箱）
         BOARD.forEach((b, i) => {
@@ -373,7 +511,7 @@ export default {
           items.push({
             d: c[2],
             draw() {
-              const h = 0.5;
+              const h = 0.44;
               const xy = [[x - h, y - h], [x + h, y - h], [x + h, y + h], [x - h, y + h]];
               const bot = xy.map(([a, bb]) => P(a, bb, 0));
               const top = xy.map(([a, bb]) => P(a, bb, TILE_H));
@@ -386,8 +524,9 @@ export default {
                 if ((C[0] - mx) * nx + (C[1] - my2) * ny <= 0) return;
                 poly([bot[e], bot[(e + 1) % 4], top[(e + 1) % 4], top[e]], shade(col, nx ? 0.62 : 0.76));
               });
-              poly(top, col, shade(col, 0.8));
-              const fs = (0.27 * F) / c[2];
+              // 駅のように白いふちどりをつける
+              poly(top, col, "#fff", Math.max(1, (0.05 * F) / c[2]));
+              const fs = (0.22 * F) / c[2];
               if (fs >= 7) {
                 ctx.font = `700 ${fs.toFixed(1)}px system-ui, sans-serif`;
                 ctx.textAlign = "center";
@@ -397,35 +536,43 @@ export default {
               }
             },
           });
-          // 段階の始まりに立てる看板
+          // 段階の始まりに立てる駅名標（白い板に色の帯、2 本の柱）
           if (b.first) {
-            const base = P(x - 0.5, y - 0.5, TILE_H);
+            const base = P(x - 0.5, y - 0.5, 0);
             const topP = P(x - 0.5, y - 0.5, 1.25);
             if (base && topP)
               items.push({
                 d: Math.min(base[2], c[2]) - 0.02,
                 draw() {
-                  ctx.strokeStyle = "#8a6a45";
-                  ctx.lineWidth = Math.max(1.5, (0.06 * F) / base[2]);
-                  ctx.beginPath();
-                  ctx.moveTo(base[0], base[1]);
-                  ctx.lineTo(topP[0], topP[1]);
-                  ctx.stroke();
-                  const fs = Math.max(9, (0.32 * F) / topP[2]);
+                  const name = `${STAGES[b.stage].name}駅`;
+                  const fs = Math.max(9, (0.3 * F) / topP[2]);
                   ctx.font = `800 ${fs.toFixed(1)}px system-ui, sans-serif`;
-                  const tw = ctx.measureText(STAGES[b.stage].name).width + fs;
-                  ctx.fillStyle = "#fffaf0";
-                  ctx.strokeStyle = "#8a6a45";
+                  const tw = ctx.measureText(name).width + fs * 1.2;
+                  const bh = fs * 1.9;
+                  const bx = topP[0] - tw / 2;
+                  const by = topP[1] - bh;
+                  ctx.strokeStyle = "#5c6670";
+                  ctx.lineWidth = Math.max(1.5, (0.05 * F) / base[2]);
+                  ctx.beginPath();
+                  ctx.moveTo(bx + tw * 0.2, topP[1]);
+                  ctx.lineTo(base[0] - (topP[0] - bx - tw * 0.2), base[1]);
+                  ctx.moveTo(bx + tw * 0.8, topP[1]);
+                  ctx.lineTo(base[0] + (bx + tw * 0.8 - topP[0]), base[1]);
+                  ctx.stroke();
+                  ctx.fillStyle = "#fff";
+                  ctx.strokeStyle = "#5c6670";
                   ctx.lineWidth = 1.5;
                   ctx.beginPath();
-                  if (ctx.roundRect) ctx.roundRect(topP[0] - tw / 2, topP[1] - fs * 1.4, tw, fs * 1.5, fs * 0.4);
-                  else ctx.rect(topP[0] - tw / 2, topP[1] - fs * 1.4, tw, fs * 1.5);
+                  if (ctx.roundRect) ctx.roundRect(bx, by, tw, bh, fs * 0.25);
+                  else ctx.rect(bx, by, tw, bh);
                   ctx.fill();
                   ctx.stroke();
-                  ctx.fillStyle = "#5a3d1e";
+                  ctx.fillStyle = "#2f7fd0";
+                  ctx.fillRect(bx + 1, by + bh * 0.72, tw - 2, bh * 0.16);
+                  ctx.fillStyle = "#1f2a36";
                   ctx.textAlign = "center";
                   ctx.textBaseline = "middle";
-                  ctx.fillText(STAGES[b.stage].name, topP[0], topP[1] - fs * 0.65);
+                  ctx.fillText(name, topP[0], by + bh * 0.38);
                 },
               });
           }
