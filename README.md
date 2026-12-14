@@ -145,7 +145,8 @@ gh issue list --label from-app で、まだ誰も着手していない Issue を
         2. 作業用のリポジトリ（~/work/minna-issue-worker）を main の最新にし、ブランチ issue/<番号> を作る
         3. claude -p に開発させる（ファイルを変えて npm run check を通すところまで）
         4. スクリプトが確認 → コミット → プッシュ → PR 作成（本文に Closes #<番号>）
-        5. Issue のラベルを claude-pr-created（失敗・見送りなら claude-failed）に変え、コメントする
+        5. Issue のラベルを claude-pr-created（見送りなら claude-failed）に変え、コメントする
+           失敗したら 10 分あけて自動でやり直し、3 回失敗したら claude-failed を付けてメールで知らせる
         6. 自動マージ：CI が通り、別の Claude のレビュー（読むだけ）が APPROVE なら、スクリプトがマージする
            → main へのマージで本番にデプロイされ、Issue も閉じる
 ```
@@ -155,9 +156,14 @@ gh issue list --label from-app で、まだ誰も着手していない Issue を
 - **他の人は Issue に触れない**：`.github/workflows/issue-guard.yml` が、共同作業者以外が作った Issue を閉じ、すべての Issue をロックします（ロックされた Issue には共同作業者しかコメントできません）。アプリからの Issue は管理者のトークンで作るので影響ありません。**PR は誰でも出せますが、マージできるのは書き込み権限を持つ人（管理者）だけです。** Mac の仕組みは、自分が Issue から作った PR だけを、下の条件で自動マージします。
 - **変えられない土台**：ユーザ管理（登録・ログイン・パスキー・アカウント削除・ブロック・通報・管理者）、投稿の仕組み（提案・コメント・いいね）、Issue 化のルール（基準・過半数・Issue の作り方）は、Issue からは変えません。受付の Claude がこれらを変える提案を却下し（`claude-rejected`）、開発の Claude が変えてよいのは画面（`public/` の HTML・CSS・`views/`・`ui.js`・`icons.js`）と README だけです。`src/`・`migrations/`・`public/js/api.js`・`app.js`・`webauthn.js` が変わっていたら PR を作りません。レビューの Claude も、画面のファイルでこれらの動きを変えていたら承認しません。
 - **自動マージの条件**：CI（`check`）が通ること、レビュー用の Claude（ファイルを読むことしかできない）が APPROVE を返すこと。満たさなければ PR にラベル `claude-needs-review` を付けて残すので、人が確認してマージします。
+- **失敗したときのやり直し**：開発が失敗したら（`npm run check` が通らない・Claude が途中で終わる・プッシュできないなど）、Issue に何回目の失敗かをコメントし、`RETRY_DELAY` 秒（10 分）あけて自動でやり直します。`MAX_ATTEMPTS` 回（3 回）失敗したら `claude-failed` を付けて止め、メールで知らせます。
+  - `npm run check` が通らないときは、まず依存パッケージ（`node_modules`）を入れ直して 1 回だけ確かめ直します（workerd のバイナリが読めない、などの環境の壊れを直すため）。失敗した次の回も入れ直します。
+  - やり直しの回数は `~/.local/share/minna-issue-worker/state/retry/<Issue 番号>` に残ります。
+  - 受付で却下した提案（`claude-rejected`）、Claude が「変えない」と判断した提案、自動マージしなかった PR（`claude-needs-review`）は、やり直しません。
+- **失敗の報告メール**：設定は `~/.config/minna-issue-worker/mail.env` に置きます（アドレスとパスワードを公開しないため、リポジトリには入れません）。初めて `install.sh` を動かすとひな形ができるので（`NOTIFY_EMAIL=送り先 scripts/issue-worker/install.sh` で送り先も入ります）、Google アカウントで「アプリ パスワード」を作って `SMTP_PASS` に入れてください。設定が無い・足りないときは、メールを送らずにログに残すだけです。
 - 1 回の開発が 10 分を超えても、次の回は重ならずに待ちます。
 - 作業用のリポジトリは内蔵ディスクに置きます。launchd から動くプログラムは、許可しない限り外付けディスクや「書類」フォルダを読めないためです。内蔵ディスクの空きが 1.5GB より少ないときは着手しません。
-- 上限や間隔は `DAILY_LIMIT=5 INTERVAL=60 CLAUDE_TIMEOUT=3600 MIN_FREE_MB=1500 scripts/issue-worker/install.sh` のように変えられます。
+- 上限や間隔は `DAILY_LIMIT=5 INTERVAL=60 CLAUDE_TIMEOUT=3600 MIN_FREE_MB=1500 MAX_ATTEMPTS=3 RETRY_DELAY=600 scripts/issue-worker/install.sh` のように変えられます。
 
 ### 入れる・止める
 
@@ -167,7 +173,7 @@ scripts/issue-worker/uninstall.sh   # 止める
 ```
 
 - ログは `~/.local/share/minna-issue-worker/logs/` にあります。
-- `claude-failed` が付いた Issue は拾い直しません。もう一度試すときは、そのラベルを外してください。
+- `claude-failed` が付いた Issue は拾い直しません。もう一度試すときは、そのラベルを外してください（また 1 回目から `MAX_ATTEMPTS` 回まで試します）。
 
 ## メインタブ（機能のカード）
 
