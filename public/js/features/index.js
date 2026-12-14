@@ -7,5 +7,6 @@
 //   render(el):  カードを押したときの画面を el に描く（async でもよい）
 import news from "./news.js";
 import sugoroku from "./sugoroku.js";
+import chat from "./chat.js";
 
-export const FEATURES = [news, sugoroku];
+export const FEATURES = [news, sugoroku, chat];

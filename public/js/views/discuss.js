@@ -95,9 +95,9 @@ const DEV_MESSAGE = {
   waiting: "Issue になりました。開発が始まるのを待っています。",
   developing: "Claude が開発しています。",
   review: "開発が終わり、変更を確認しています。確認が済むとアプリに反映されます。",
-  pending: "自動では反映できなかったため、管理者が確認しています。",
+  pending: "自動では開発できなかったため、管理者が確認しています。",
   released: "アプリに反映されました。",
-  declined: "この提案は開発しないことになりました。理由は Issue をご覧ください。",
+  declined: "この提案は開発しないことになりました。",
 };
 
 function devProgress(p) {
@@ -110,6 +110,14 @@ function devProgress(p) {
   }).join("")}</ol>`;
 }
 
+// 保留・見送りの理由（Issue に付いた Mac の Claude・管理者のコメント。サーバが取り込む）
+function devNote(p, st) {
+  if (st !== "pending" && st !== "declined") return "";
+  return p.dev_note
+    ? `<div class="dev-note"><b>理由</b><p>${linkify(esc(p.dev_note))}</p></div>`
+    : `<div class="dev-note muted">理由を取り込んでいます。くわしくは Issue をご覧ください。</div>`;
+}
+
 function likeBox(p, threshold) {
   if (p.status === "issued") {
     const st = p.dev_status || "waiting";
@@ -117,6 +125,7 @@ function likeBox(p, threshold) {
     return `<div class="issue-box issued dev-${esc(st)}">
       ${devProgress(p)}
       <div class="dev-message">${esc(DEV_MESSAGE[st] ?? DEV_MESSAGE.waiting)}${when}</div>
+      ${devNote(p, st)}
       <a class="btn small" href="${esc(p.issue_url)}" target="_blank" rel="noopener">GitHub Issue #${esc(p.issue_number)} を見る</a>
     </div>`;
   }

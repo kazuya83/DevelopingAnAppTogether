@@ -355,6 +355,9 @@ img, svg { -webkit-user-drag: none; }
 .issue-box.issued.dev-released { background: color-mix(in srgb, var(--ok) 8%, var(--card)); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); }
 .issue-box.issued .btn { align-self: flex-start; }
 .dev-message { font-size: 14px; }
+.dev-note { font-size: 13px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--muted) 10%, transparent); }
+.dev-note b { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.dev-note p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dev-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); font-size: 12px; color: var(--muted); }
 .dev-steps li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .dev-steps li::before { content: ""; position: absolute; top: 10px; right: 50%; width: 100%; height: 2px; background: var(--line); z-index: 0; }
@@ -519,3 +522,38 @@ img, svg { -webkit-user-drag: none; }
   background: none; color: var(--muted); font-size: 13px; cursor: pointer; }
 .comment-like.liked { color: var(--like); }
 .comment-like:active { transform: scale(0.92); }
+
+/* おしゃべりトーク（LINE 風チャット） */
+.ct-setup b { display: block; font-size: 14px; }
+.ct-setup .segmented { margin: 6px 0 12px; }
+.ct-avatar { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 50%; color: #fff; font-weight: 700; }
+.ct-me { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; margin-bottom: 12px; }
+.ct-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: var(--text); cursor: pointer; }
+.ct-row-main { flex: 1; min-width: 0; }
+.ct-row-last { display: block; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-room { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--card); }
+.ct-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.ct-back { border: 0; background: none; color: var(--text); padding: 4px; cursor: pointer; display: flex; }
+.ct-love { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--like); font-weight: 600; }
+.ct-log { height: min(56vh, 460px); overflow-y: auto; padding: 12px; background: #8cabd9; display: flex; flex-direction: column; gap: 8px; }
+.ct-day { align-self: center; font-size: 11px; color: #fff; background: rgb(0 0 0 / 0.22); border-radius: 999px; padding: 2px 10px; margin: 4px 0; }
+.ct-msg { display: flex; align-items: flex-end; gap: 6px; max-width: 100%; }
+.ct-msg.me { flex-direction: row-reverse; }
+.ct-bubble { max-width: 72%; padding: 8px 12px; border-radius: 18px; background: #fff; color: #16161a; line-height: 1.5; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ct-msg.you .ct-bubble { border-bottom-left-radius: 6px; }
+.ct-msg.me .ct-bubble { background: #8de055; border-bottom-right-radius: 6px; }
+.ct-time { font-size: 10px; color: rgb(255 255 255 / 0.9); line-height: 1.3; text-align: right; }
+.ct-msg.you .ct-time { text-align: left; }
+.ct-typing { display: inline-flex; gap: 4px; padding: 12px 14px; }
+.ct-typing i { width: 6px; height: 6px; border-radius: 50%; background: #9a9aa6; animation: ct-dot 1s infinite ease-in-out; }
+.ct-typing i:nth-child(2) { animation-delay: 0.15s; }
+.ct-typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes ct-dot { 0%, 80%, 100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+.ct-quick { padding: 8px 12px 0; }
+.ct-form { display: flex; gap: 8px; padding: 0 12px 12px; }
+.ct-form input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--text); font-size: 16px; }
+.ct-form .btn { border-radius: 999px; white-space: nowrap; }
+.ct-clear { align-self: center; margin: 0 0 12px; }
+@media (prefers-color-scheme: dark) {
+  .ct-log { background: #2a3550; }
+}
