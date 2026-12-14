@@ -171,12 +171,8 @@ export function devStatusOf(issue: Pick<GitHubIssue, "state" | "state_reason" | 
   return "waiting";
 }
 
-/** cron: Issue の状態を取り込んで、提案の開発の進み具合を更新する（GitHub API を 1 回だけ呼ぶ） */
-export async function syncDevStatuses(env: Env): Promise<void> {
-  if (!env.GITHUB_TOKEN) return;
-  const params = new URLSearchParams({ state: "all", sort: "updated", direction: "desc", per_page: "100" });
-  if (env.GITHUB_ISSUE_LABEL) params.set("labels", env.GITHUB_ISSUE_LABEL);
-  const res = await fetch(`${env.GITHUB_API_BASE || "https://api.github.com"}/repos/${env.GITHUB_REPO}/issues?${params}`, {
+const ghGet = (env: Env, path: string) =>
+  fetch(`${env.GITHUB_API_BASE || "https://api.github.com"}/repos/${env.GITHUB_REPO}${path}`, {
     headers: {
       Authorization: `Bearer ${env.GITHUB_TOKEN}`,
       Accept: "application/vnd.github+json",
@@ -184,11 +180,78 @@ export async function syncDevStatuses(env: Env): Promise<void> {
       "User-Agent": "developing-an-app-together-worker",
     },
   });
+
+/** 理由を表示する進み具合（保留・見送り） */
+const NOTE_STATUSES: DevStatus[] = ["pending", "declined"];
+/** 理由として読むコメントを書ける人（Issue はロックされていて、もともと共同作業者しか書けない） */
+const TRUSTED = ["OWNER", "MEMBER", "COLLABORATOR"];
+const MAX_NOTE = 400;
+
+interface GitHubComment {
+  body?: string;
+  author_association?: string;
+}
+
+/**
+ * 保留・見送りの理由を、Issue のコメントから取り出す。
+ * Mac の scripts/issue-worker は理由のコメントに <!-- dev-note --> を付ける。付いていない古いコメントしか無いときは、
+ * 共同作業者の最後のコメントを理由とみなす。
+ */
+export function noteFromComments(comments: GitHubComment[]): string | null {
+  const trusted = comments.filter((c) => TRUSTED.includes(c.author_association ?? "") && c.body?.trim());
+  const marked = trusted.filter((c) => c.body!.includes("<!-- dev-note -->"));
+  const c = (marked.length ? marked : trusted).at(-1);
+  if (!c) return null;
+  const text = c.body!.replace(/<!--[\s\S]*?-->/g, "").trim();
+  if (!text) return null;
+  return text.length > MAX_NOTE ? `${text.slice(0, MAX_NOTE)}…` : text;
+}
+
+/** cron: 保留・見送りになった Issue の理由を取り込む（Issue が更新されたものだけ、コメントを読みに行く） */
+async function syncDevNotes(env: Env, issues: GitHubIssue[]): Promise<void> {
+  const targets = issues.filter((i) => NOTE_STATUSES.includes(devStatusOf(i)));
+  if (!targets.length) return;
+  const { results } = await env.DB.prepare(
+    `SELECT issue_number, dev_note_at FROM proposals
+      WHERE status = 'issued' AND issue_number IN (${targets.map(() => "?").join(",")})`,
+  )
+    .bind(...targets.map((i) => i.number))
+    .all<{ issue_number: number; dev_note_at: number | null }>();
+  const seen = new Map(results.map((r) => [r.issue_number, r.dev_note_at]));
+  // 1 回の cron で読みに行くのは 10 件まで（残りは次の回）
+  const stale = targets.filter((i) => seen.has(i.number) && (seen.get(i.number) ?? 0) < Date.parse(i.updated_at)).slice(0, 10);
+  const stmts = [];
+  for (const i of stale) {
+    const res = await ghGet(env, `/issues/${i.number}/comments?per_page=100`);
+    if (!res.ok) {
+      console.error(`Issue #${i.number} のコメントを読めませんでした: GitHub API ${res.status}`);
+      continue;
+    }
+    const note = noteFromComments((await res.json()) as GitHubComment[]);
+    stmts.push(
+      env.DB.prepare("UPDATE proposals SET dev_note = ?, dev_note_at = ? WHERE issue_number = ? AND status = 'issued'").bind(
+        note,
+        Date.parse(i.updated_at),
+        i.number,
+      ),
+    );
+  }
+  if (stmts.length) await env.DB.batch(stmts);
+}
+
+/** cron: Issue の状態を取り込んで、提案の開発の進み具合を更新する（Issue の一覧は 1 回で読む） */
+export async function syncDevStatuses(env: Env): Promise<void> {
+  if (!env.GITHUB_TOKEN) return;
+  const params = new URLSearchParams({ state: "all", sort: "updated", direction: "desc", per_page: "100" });
+  if (env.GITHUB_ISSUE_LABEL) params.set("labels", env.GITHUB_ISSUE_LABEL);
+  const res = await ghGet(env, `/issues?${params}`);
   if (!res.ok) {
     console.error(`Issue の状態を取り込めませんでした: GitHub API ${res.status}`);
     return;
   }
   const issues = ((await res.json()) as GitHubIssue[]).filter((i) => !i.pull_request);
+  // 理由の取り込みに失敗しても、進み具合の更新は続ける
+  await syncDevNotes(env, issues).catch((e) => console.error("保留・見送りの理由を取り込めませんでした", e));
   const stmts = issues.map((i) => {
     const status = devStatusOf(i);
     const at = Date.parse((status === "released" || status === "declined") && i.closed_at ? i.closed_at : i.updated_at);

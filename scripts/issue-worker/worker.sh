@@ -136,7 +136,8 @@ fail() {
   else
     rm -f "$RETRY_FILE"
     gh issue edit "$NUMBER" -R "$REPO" --remove-label "$WORKING_LABEL" --add-label "$FAILED_LABEL" >> "$LOG" 2>&1
-    gh issue comment "$NUMBER" -R "$REPO" --body "Mac の Claude が自動で開発しようとしましたが、${MAX_ATTEMPTS} 回試してもうまくいきませんでした（最後の理由: $1）。人が確認します。もう一度試すときは、ラベル ${FAILED_LABEL} を外してください。" >> "$LOG" 2>&1
+    gh issue comment "$NUMBER" -R "$REPO" --body "Mac の Claude が自動で開発しようとしましたが、${MAX_ATTEMPTS} 回試してもうまくいきませんでした（最後の理由: $1）。人が確認します。もう一度試すときは、ラベル ${FAILED_LABEL} を外してください。
+<!-- dev-note -->" >> "$LOG" 2>&1
     send_mail "[みんなでアプリ開発] Issue #$NUMBER の自動開発が ${MAX_ATTEMPTS} 回失敗しました" "Mac の Claude（scripts/issue-worker）が Issue #$NUMBER を ${MAX_ATTEMPTS} 回開発しようとしましたが、うまくいきませんでした。
 
 最後の理由: $1
@@ -170,7 +171,8 @@ if [ "$SFIRST" != "OK" ]; then
   say "受け付けない提案として閉じます:$REASON"
   gh issue edit "$NUMBER" -R "$REPO" --remove-label "$WORKING_LABEL" --add-label "$REJECTED_LABEL" >> "$LOG" 2>&1
   gh issue comment "$NUMBER" -R "$REPO" --body "この提案は開発しません。理由:$REASON
-（リポジトリの設定やルールを変えるもの、攻撃につながるもの、アプリやデータを消すものなどは受け付けていません。判定が間違っている場合は、管理者がラベル claude-rejected を外して開き直してください）" >> "$LOG" 2>&1
+（リポジトリの設定やルールを変えるもの、攻撃につながるもの、アプリやデータを消すものなどは受け付けていません。判定が間違っている場合は、管理者がラベル claude-rejected を外して開き直してください）
+<!-- dev-note -->" >> "$LOG" 2>&1
   gh issue close "$NUMBER" -R "$REPO" --reason "not planned" >> "$LOG" 2>&1
   rm -f "$RETRY_FILE"
   exit 0
@@ -214,7 +216,8 @@ case "$FIRST" in
   SKIP:*)
     say "Claude は変更しませんでした: $FIRST"
     gh issue edit "$NUMBER" -R "$REPO" --remove-label "$WORKING_LABEL" --add-label "$FAILED_LABEL" >> "$LOG" 2>&1
-    gh issue comment "$NUMBER" -R "$REPO" --body "Mac の Claude は、この提案ではコードを変えませんでした。理由: ${FIRST#SKIP:}" >> "$LOG" 2>&1
+    gh issue comment "$NUMBER" -R "$REPO" --body "Mac の Claude は、この提案ではコードを変えませんでした。理由: ${FIRST#SKIP:}
+<!-- dev-note -->" >> "$LOG" 2>&1
     rm -f "$RETRY_FILE"
     exit 0 ;;
 esac
